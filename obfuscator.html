@@ -1,0 +1,1397 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lua Script Protector — Junk Code Injector</title>
+<meta name="claude:search" content="Tool untuk melindungi script Lua/Roblox dengan menyisipkan junk code dan dead code acak, serta mengacak posisi string, agar lebih sulit dibaca orang lain tapi tetap berjalan normal. Pengguna tempel atau upload script, atur kepadatan junk code dan jenisnya lewat slider dan checkbox, lalu dapat hasil yang bisa disalin atau diunduh. Semua proses berjalan lokal di browser, mirip alat obfuscator/minifier kode. Juga dikenal sebagai Lua obfuscator atau script protector.">
+<style>
+:root{color-scheme:dark;--ac:#ff2a3d;--ac2:#ff8f99;--tx:#fff1f2;--mu:#c2a5a9;--line:rgba(255,100,115,.2);--serif:"Cormorant Garamond",Georgia,serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;--panel:#160a0c;--panel2:#0f0607;--gold:#e9c27c;--sec-bg:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0) 40%),var(--panel2)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:22px 18px 30px;color:var(--tx);font:14px/1.5 "DM Sans",system-ui,sans-serif;background:radial-gradient(700px 420px at 50% 0,rgba(255,42,61,.22),transparent 70%),#0c0405}
+main{max-width:1240px;margin:0 auto}
+.bar,.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ac),#7a1626);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 18px rgba(255,42,61,.5);flex-shrink:0}
+.brand{font:700 22px/1 var(--serif);letter-spacing:.06em}
+.tag{font:700 10px var(--mono);letter-spacing:.08em;color:var(--ac2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:rgba(255,42,61,.12)}
+.push{margin-left:auto}
+.info{color:var(--mu);font-size:12.5px}
+.lbl{font:700 12px var(--mono);color:var(--mu)}
+.seg{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px}
+.seg button{border-color:transparent;background:none;color:var(--mu)}
+.seg button.active{background:#e5112b;color:#fff;box-shadow:0 0 16px rgba(255,42,61,.6)}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:rgba(255,42,61,.08);color:var(--tx);font:700 12px "DM Sans",system-ui,sans-serif;cursor:pointer}
+button:hover:not(:disabled),.btn:hover{border-color:var(--ac)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,.btn:focus-within{outline:2px solid var(--ac2);outline-offset:2px}
+#runBtn{height:40px;padding:0 22px;font-size:13px;border-color:rgba(255,179,186,.55);background:linear-gradient(180deg,#ff5261,#e5112b 50%,#a50a1d);box-shadow:0 8px 26px rgba(255,42,61,.4)}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#advToggle{height:40px}
+#advToggle .chev{transition:transform .25s ease}
+#advToggle.open .chev{transform:rotate(180deg)}
+.adv-panel{display:none;margin-top:14px;padding-top:16px;border-top:1px solid var(--line);flex-direction:column;gap:14px}
+.adv-panel.open{display:flex;animation:advIn .22s ease}
+@keyframes advIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.adv-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.adv-head .sub{margin:0}
+.adv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:1100px){.adv-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.adv-grid{grid-template-columns:1fr}}
+.adv-sec{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--sec-bg);display:flex;flex-direction:column;gap:11px;box-shadow:0 10px 24px rgba(0,0,0,.28);transition:border-color .2s,box-shadow .2s}
+.adv-sec:hover{border-color:rgba(255,100,115,.4);box-shadow:0 12px 28px rgba(0,0,0,.36)}
+.adv-sec.danger{background:linear-gradient(180deg,rgba(255,42,61,.07),rgba(255,42,61,.015) 40%),var(--panel2);border-color:rgba(255,42,61,.3)}
+.adv-sec h3{margin:0;font-size:11.5px;letter-spacing:.5px;color:var(--tx);text-transform:uppercase;display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sec-ic{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,rgba(255,80,95,.22),rgba(122,22,38,.4));border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-ic svg{width:14px;height:14px}
+.adv-sec .sub{font-size:11.5px;color:var(--mu);line-height:1.55;margin:-3px 0 0}
+.adv-sec .sub code{background:rgba(255,100,115,.1);border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ac2);font-family:var(--mono);font-size:10.5px}
+.feature{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.feature:first-of-type{padding-top:0;border-top:0}
+.adv-sec .chk{background:#0c0405}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl label{font-size:12px;color:var(--mu);display:flex;justify-content:space-between}
+.ctl label b{color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+select,input[type=text].seedbox{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;width:100%;font-family:var(--mono)}
+select:focus,input[type=text].seedbox:focus{border-color:var(--ac);outline:none}
+.native-select-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.dd{position:relative;width:100%}
+.dd-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;height:auto;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12.5px/1.4 var(--mono);text-align:left;cursor:pointer}
+.dd-trigger:hover{border-color:rgba(255,100,115,.4)}
+.dd-trigger.open{border-color:var(--ac);box-shadow:0 0 0 3px rgba(255,42,61,.15)}
+.dd-trigger .dd-label{flex:1;min-width:0}
+.dd-trigger .dd-chev{flex-shrink:0;transition:transform .2s ease;color:var(--mu)}
+.dd-trigger.open .dd-chev{transform:rotate(180deg);color:var(--ac2)}
+.dd-menu{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#1a0c0e;border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 16px 36px rgba(0,0,0,.55);max-height:240px;overflow:auto}
+.dd-menu.open{display:block;animation:advIn .16s ease}
+.dd-opt{padding:8px 10px;border-radius:7px;font-size:12px;line-height:1.45;color:var(--mu);cursor:pointer;white-space:normal}
+.dd-opt:hover{background:rgba(255,42,61,.14);color:var(--tx)}
+.dd-opt.sel{background:rgba(255,42,61,.2);color:var(--ac2);font-weight:600}
+.toggles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:860px){.toggles{grid-template-columns:repeat(2,1fr)}}
+.chk{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);padding:9px 10px;border-radius:8px;font-size:12px;cursor:pointer;user-select:none}
+.chk input{accent-color:var(--ac);width:15px;height:15px;flex-shrink:0}
+.radiogroup{display:flex;gap:8px}
+.radiogroup label{flex:1;text-align:center;background:var(--panel2);border:1px solid var(--line);padding:8px 6px;border-radius:8px;font-size:12px;cursor:pointer;color:var(--mu)}
+.radiogroup input{display:none}
+.radiogroup label:has(input:checked){border-color:var(--ac);background:rgba(255,42,61,.12);color:var(--ac2);font-weight:600}
+.subpanel{display:flex;flex-direction:column;gap:10px;margin:2px 0 0;padding:11px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{display:flex;flex-direction:column;overflow:hidden;height:min(42vh,400px);min-height:260px;transition:border-color .2s,box-shadow .2s}
+.panel.over,.panel:focus-within{border-color:var(--ac);box-shadow:0 0 30px rgba(255,42,61,.3)}
+.ph,.pf{display:flex;align-items:center;gap:8px;padding:0 14px;background:rgba(255,42,61,.07)}
+.ph{min-height:50px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pf{min-height:32px;justify-content:space-between;border-top:1px solid var(--line);font:11px var(--mono);color:var(--mu)}
+.ph h2{margin:0 auto 0 0;font:700 13px var(--mono)}
+.ph h2::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+textarea{flex:1;width:100%;min-height:0;resize:none;border:0;outline:0;padding:14px;background:#0a0b0f;color:#d6e8ff;font:12px/1.6 var(--mono);white-space:pre}
+textarea::placeholder{color:#8d7175}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,70,85,.45) #0a0b0f}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0a0b0f}
+::-webkit-scrollbar-corner{background:#0a0b0f}
+::-webkit-scrollbar-thumb{background:rgba(255,70,85,.4);border-radius:8px;border:2px solid #0a0b0f}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,80,95,.65)}
+.dd-menu::-webkit-scrollbar-track,.dd-menu::-webkit-scrollbar-thumb{border-color:#1a0c0e}
+.dd-menu{scrollbar-color:rgba(255,70,85,.45) #1a0c0e}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center}
+.stat b{display:block;font-size:16px;color:var(--ac2)}
+.stat span{font-size:10px;color:var(--mu)}
+.note{font-size:12px;color:var(--mu);line-height:1.6;margin-top:16px;padding:12px 14px;background:rgba(255,42,61,.06);border:1px solid var(--line);border-radius:12px}
+.note b{color:var(--ac2)}
+footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#160a0c;border:1px solid var(--ac);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s ease;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.panel{height:38vh;min-height:220px}.push{margin-left:0}}
+
+.ic{width:17px;height:17px;vertical-align:-4px;flex-shrink:0}
+.ic.sm{width:14px;height:14px;vertical-align:-2.5px;margin-right:1px}
+.logo .ic{width:20px;height:20px;vertical-align:-1px}
+.seg button .ic{color:var(--mu)}
+.seg button.active .ic{color:#fff}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gIc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc4ca"/><stop offset=".5" stop-color="#ff3b4e"/><stop offset="1" stop-color="#b00a20"/></linearGradient></defs></svg>
+<main>
+<header class="bar">
+<div class="logo"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 19.5 5.5V11C19.5 16 16.3 19.8 12 21.5C7.7 19.8 4.5 16 4.5 11V5.5L12 2.5Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12 10.8 14.1 15.3 9.3" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="brand">Lua Script Protector</span><span class="tag">JUNK CODE INJECTOR</span>
+<span class="info push"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="url(#gIc)" stroke-width="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round"/></svg> Tidak upload ke mana pun — semua proses lokal di browser.</span>
+</header>
+
+<div class="bar" id="presets">
+<span class="lbl">PRESET:</span>
+<div class="seg"><button class="preset-btn" data-preset="normal"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H11L10 22 19.5 10.5H13L13 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg> Normal (Fast)</button><button class="preset-btn" data-preset="medium"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 19.5 5.5V11C19.5 16 16.3 19.8 12 21.5C7.7 19.8 4.5 16 4.5 11V5.5L12 2.5Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12 10.8 14.1 15.3 9.3" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Medium</button><button class="preset-btn" data-preset="maximum"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M4 18 3 7.5 8 11 12 4.5 16 11 21 7.5 20 18Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 18H20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Maximum</button></div>
+<button id="advToggle" class="push"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.1 5.9l-1.7 1.7M7.6 16.4l-1.7 1.7M18.1 18.1l-1.7-1.7M7.6 7.6 5.9 5.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Advanced Settings <svg class="ic sm chev" viewBox="0 0 24 24" fill="none" style="margin:0"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button id="runBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.1 5.9l-1.7 1.7M7.6 16.4l-1.7 1.7M18.1 18.1l-1.7-1.7M7.6 7.6 5.9 5.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Proteksi Script</button>
+</div>
+
+<div class="bar" style="flex-direction:column;align-items:stretch">
+<div class="adv-panel" id="advPanel">
+<div class="adv-head">
+<div class="sub" style="font-size:12px">Fine-tune bytecode-style obfuscation, variabel, dan proteksi anti-analisis.</div>
+</div>
+<div class="adv-sec">
+<h3><span class="sec-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.6" stroke="url(#gIc)" stroke-width="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.6" stroke="url(#gIc)" stroke-width="1.5" opacity=".55"/><rect x="4" y="13" width="7" height="7" rx="1.6" stroke="url(#gIc)" stroke-width="1.5" opacity=".55"/><rect x="13" y="13" width="7" height="7" rx="1.6" stroke="url(#gIc)" stroke-width="1.5"/></svg></span>Junk Code Dasar</h3>
+<div class="row" style="display:flex;gap:14px;flex-wrap:wrap">
+<div class="ctl" style="flex:1;min-width:180px">
+<label>Kepadatan junk code <b id="densVal">40%</b></label>
+<input type="range" id="density" min="0" max="100" value="40">
+</div>
+<div class="ctl" style="min-width:220px">
+<label>Jenis junk code</label>
+<div class="radiogroup" id="junkType"><label><input type="radio" name="jt" value="mix" checked><span>Campur</span></label><label><input type="radio" name="jt" value="dead"><span>Dead code</span></label><label><input type="radio" name="jt" value="live"><span>Live junk</span></label></div>
+</div>
+<div class="ctl" style="min-width:160px">
+<label>Blok junk per titik sisip</label>
+<select id="junkSize"><option value="1" selected>1 blok (ringan)</option><option value="2">2 blok (sedang)</option><option value="3">3 blok (berat)</option></select>
+</div>
+</div>
+<div class="toggles" style="margin-top:4px">
+<label class="chk"><input type="checkbox" id="optStrings" checked> Acak posisi string</label>
+<label class="chk"><input type="checkbox" id="optComments" checked> Hapus komentar</label>
+<label class="chk"><input type="checkbox" id="optMinify"> Rapatkan spasi</label>
+<label class="chk"><input type="checkbox" id="optRename" checked> Ganti nama variabel junk tiap run</label>
+</div>
+</div>
+<div class="adv-grid">
+
+            <div class="adv-sec">
+              <h3><span class="sec-ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="8" r="2.6" stroke="url(#gIc)" stroke-width="1.5"/><path d="M8 10.6V20M4.5 20h7" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round"/><path d="M16.5 4v7M13 7.5h7" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" opacity=".6"/></svg></span>Identity &amp; Seed</h3>
+              <div class="ctl">
+                <label>Reproducible Build Seed</label>
+                <input type="text" class="seedbox" id="seedInput" maxlength="32" placeholder="Kosongkan = acak tiap run...">
+              </div>
+              <div class="sub">Isi seed yang sama buat hasil obfuscation yang identik tiap di-run ulang (berguna buat testing/diffing). Kosong = seed acak baru tiap klik.</div>
+              <div class="ctl">
+                <label>Variable Renaming Style</label>
+                <select id="renameStyle">
+                  <option value="poly" selected>Polymorphic (acak per build — direkomendasikan)</option>
+                  <option value="short">Short (a, b, c, ...)</option>
+                  <option value="numeric">Numeric (_v1, _v2, ...)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="adv-sec">
+              <h3><span class="sec-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4v7c0 2.5 1.8 3.5 4 3.5V20M18 4v7c0 2.5-1.8 3.5-4 3.5" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="4" r="1.6" stroke="url(#gIc)" stroke-width="1.4"/><circle cx="18" cy="4" r="1.6" stroke="url(#gIc)" stroke-width="1.4"/><circle cx="10" cy="20" r="1.6" stroke="url(#gIc)" stroke-width="1.4"/></svg></span>Control Flow &amp; Registers</h3>
+              <div class="feature">
+                <label class="chk"><input type="checkbox" id="optControlFlow"> <b>Control Flow Flattening</b></label>
+                <div class="sub">Statement level atas diubah jadi mesin state (<code>while</code> + <code>if/elseif</code> bernomor acak) dan urutan cabang diacak, tapi hasil eksekusi tetap identik.</div>
+              </div>
+              <div class="feature">
+                <label class="chk"><input type="checkbox" id="optInstrSched"> <b>Instruction Scheduling</b></label>
+                <div class="sub">Mengacak urutan fisik statement independen (gak saling baca/tulis variabel sama) dalam satu blok.</div>
+              </div>
+              <div class="feature">
+                <label class="chk"><input type="checkbox" id="optRegCompact"> <b>Register Compaction</b></label>
+                <div class="sub">Daur ulang nama variabel junk dari pool kecil (bukan terus bertambah), biar jumlah variabel unik di hasil akhir minim — meniru alokasi register VM.</div>
+              </div>
+            </div>
+
+            <div class="adv-sec">
+              <h3><span class="sec-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="4.5" rx="1.4" stroke="url(#gIc)" stroke-width="1.5"/><rect x="4" y="14.5" width="16" height="4.5" rx="1.4" stroke="url(#gIc)" stroke-width="1.5" opacity=".55"/></svg></span>Instructions &amp; Fusion</h3>
+              <div class="feature">
+                <label class="chk"><input type="checkbox" id="optFusion"> <b>Superinstruction Fusion</b></label>
+                <div class="sub">Menggabungkan beberapa blok junk jadi satu <code>do...end</code> majemuk, meniru fusi opcode di VM bytecode asli.</div>
+                <div class="ctl">
+                  <label>Fusion Profile</label>
+                  <select id="fusionProfile">
+                    <option value="poly" selected>Polymorphic (Dynamic)</option>
+                    <option value="all">All Eligible Operations</option>
+                    <option value="copy_const">Register Copy + Constant Load</option>
+                    <option value="dual_copy">Dual Register Copy</option>
+                    <option value="const_copy">Constant Load + Register Copy</option>
+                    <option value="dual_const">Dual Constant Load</option>
+                  </select>
+                </div>
+                <div class="sub">Menentukan jenis blok apa yang dipasangkan tiap fusi. <i>Register Copy</i> = blok yang nyalin nilai dari satu variabel junk ke variabel junk lain; <i>Constant Load</i> = blok yang cuma nge-assign angka/string tetap. Polymorphic = diacak bebas tiap kali (direkomendasikan).</div>
+                <div class="ctl">
+                  <label>Fusion Rate <b id="fusionVal">50%</b></label>
+                  <input type="range" id="fusionRate" min="0" max="100" value="50">
+                </div>
+              </div>
+              <div class="feature">
+                <label class="chk"><input type="checkbox" id="optVmRecipes"> <b>Synthesized VM Recipes</b></label>
+                <div class="sub">Menambah varian template junk yang lebih rumit/berlapis (bukan cuma assignment sederhana), biar pola instruksi yang dihasilkan lebih unik dan gak gampang dikenali sebagai junk generik.</div>
+              </div>
+              <div class="feature">
+                <label class="chk"><input type="checkbox" id="optMicrocode"> <b>Microcode Dispatch</b></label>
+                <div class="sub">Memecah satu blok fusi jadi beberapa tahap micro-op berantai (lebih dari sepasang), meniru opcode handler VM yang dipecah jadi beberapa langkah mikro.</div>
+                <div class="ctl">
+                  <label>Microcode Density <b id="microVal">40%</b></label>
+                  <input type="range" id="microDensity" min="0" max="100" value="40">
+                </div>
+              </div>
+            </div>
+
+            <div class="adv-sec danger">
+              <h3><span class="sec-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><rect x="9.3" y="11" width="5.4" height="4.4" rx="1" stroke="url(#gIc)" stroke-width="1.4"/><path d="M10.3 11v-1.6a1.7 1.7 0 0 1 3.4 0V11" stroke="url(#gIc)" stroke-width="1.4"/></svg></span>Hardening &amp; Decoys</h3>
+              <div class="feature">
+                <label class="chk" style="background:transparent;">
+                  <input type="checkbox" id="optAntiTamper"> <b style="color:var(--ac2);">Source Line Tamper Check</b>
+                </label>
+                <div class="subpanel" id="atPanel" style="display:none;">
+                  <div class="ctl">
+                    <label>Kepadatan checkpoint <b id="atDensVal">30%</b></label>
+                    <input type="range" id="atDensity" min="5" max="80" value="30">
+                  </div>
+                  <div class="ctl">
+                    <label>Aksi kalau terdeteksi tamper</label>
+                    <div class="radiogroup">
+                      <label><input type="radio" name="ata" value="warn" checked><span>Warning saja</span></label>
+                      <label><input type="radio" name="ata" value="kick"><span>Kick player</span></label>
+                    </div>
+                  </div>
+                  <div class="sub">Checkpoint disebar di titik aman yang sama dengan junk code lalu dicek berkala lewat <code>task.spawn</code>; kalau jumlahnya tidak cocok (ada baris dihapus/diubah), aksi di atas dijalankan. Butuh executor dengan <code>task</code> library.</div>
+                </div>
+              </div>
+              <div class="feature">
+                <label class="chk" style="background:transparent;"><input type="checkbox" id="optBootstrap"> <b>Flatten Runtime Bootstrap</b></label>
+                <div class="sub">Membungkus seluruh hasil jadi satu fungsi entry-point tersembunyi yang langsung dipanggil (dan di-<code>return</code>) di akhir, bukan dieksekusi linear dari baris pertama file. <b style="color:var(--gold);">Catatan:</b> jangan dipakai di script yang membaca <code>...</code> (vararg) di level atas.</div>
+              </div>
+              <div class="feature">
+                <label class="chk" style="background:transparent;"><input type="checkbox" id="optVmLoader"> <b style="color:var(--ac2);">VM Payload Loader</b></label>
+                <div class="subpanel" id="vmLoaderPanel" style="display:none;">
+                  <div class="ctl">
+                    <label>Ukuran chunk <b id="vmChunkVal">40 char</b></label>
+                    <input type="range" id="vmChunkSize" min="16" max="96" value="40">
+                  </div>
+                </div>
+                <div class="sub">Memecah <b>seluruh hasil akhir</b> jadi potongan ter-enkripsi (XOR key per-run) dan membungkusnya dengan loader ber-checksum yang menyusun &amp; men-<code>decode</code>-nya saat runtime, baru dieksekusi lewat <code>load()</code>. Payload yang terlihat di file cuma angka-angka, bukan kode Lua. <b style="color:var(--gold);">Catatan:</b> butuh <code>load</code>/<code>loadstring</code> aktif di environment-nya (biasanya tersedia di executor); kalau <code>load</code> diblok Roblox normal, script tidak akan jalan.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+</div>
+
+<div class="grid">
+<section class="panel" id="drop">
+<div class="ph"><h2>Source asli</h2>
+<button class="btn filebtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M12 15.5V4M12 4 7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 16v2.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Upload<input type="file" id="fileInput" accept=".lua,.txt"></button>
+<button id="exampleBtn">Contoh</button>
+<button id="clearBtn">Bersihkan</button>
+</div>
+<textarea id="input" placeholder="Paste script .lua kamu di sini..." spellcheck="false"></textarea>
+<div class="pf"><span>Lua / Luau</span><span>Script asli</span></div>
+</section>
+
+<section class="panel">
+<div class="ph"><h2>Source hasil obfuscation</h2>
+<button id="copyBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><rect x="8.5" y="8.5" width="11" height="11" rx="1.6" stroke="currentColor" stroke-width="1.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" stroke="currentColor" stroke-width="1.5"/></svg> Salin</button>
+<button id="downloadBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M12 4v11.5M12 15.5 7.5 11M12 15.5 16.5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 16v2.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Unduh</button>
+<button id="reshuffleBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3.2" stroke="currentColor" stroke-width="1.5"/><circle cx="8.3" cy="8.3" r="1.1" fill="currentColor"/><circle cx="15.7" cy="8.3" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="8.3" cy="15.7" r="1.1" fill="currentColor"/><circle cx="15.7" cy="15.7" r="1.1" fill="currentColor"/></svg> Acak ulang</button>
+</div>
+<textarea id="output" readonly placeholder="Hasil akan muncul di sini..." spellcheck="false"></textarea>
+<div class="pf"><span>Lua / Luau</span><span id="sSize">0 KB</span></div>
+<span id="sOrig" hidden></span><span id="sOut" hidden></span><span id="sJunk" hidden></span><span id="sStr" hidden></span><span id="sFused" hidden></span>
+</section>
+</div>
+
+<div class="note"><b>Catatan:</b> Nama variabel <i>asli</i> di script kamu tidak diubah (biar gak ada resiko rusak). Yang diacak cuma junk code tambahan &amp; posisi string. Deteksi titik sisip pakai pelacakan kurung/kondisi, jadi paling aman kalau gaya script kamu satu baris = satu statement (gaya umum Roblox script). Selalu tes dulu hasilnya sebelum dipakai beneran.</div>
+<footer>Semua proses obfuscation berjalan lokal di browser — script kamu tidak pernah dikirim ke server mana pun.</footer>
+</main>
+<script>
+(function(){
+  "use strict";
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 1800);
+  }
+  // ---------- seeded RNG (Advanced Settings: Identity & Seed) ----------
+  let rng = Math.random;
+  function cyrb53(str){
+    let h1=0xdeadbeef, h2=0x41c6ce57;
+    for(let i=0;i<str.length;i++){
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+    return (4294967296*(2097151 & h2) + (h1>>>0)) >>> 0;
+  }
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function setupRng(seedStr){
+    if(seedStr && seedStr.trim()){ rng = mulberry32(cyrb53(seedStr.trim())); }
+    else { rng = Math.random; }
+  }
+  function randSuffix(len){
+    const chars='abcdefghijklmnopqrstuvwxyz0123456789';
+    let s=''; for(let i=0;i<(len||5);i++) s+=chars[Math.floor(rng()*chars.length)];
+    return s;
+  }
+  function randInt(a,b){ return a + Math.floor(rng()*(b-a+1)); }
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+  function toBase26(i){
+    let s=''; i++;
+    while(i>0){ i--; s = String.fromCharCode(97+(i%26))+s; i = Math.floor(i/26); }
+    return s;
+  }
+
+  // ---------- lua tokenizer ----------
+  function tokenize(src){
+    const tokens = [];
+    let i=0, n=src.length;
+    const isDigit = c => c>='0'&&c<='9';
+    const isAlpha = c => c!==undefined && /[A-Za-z_]/.test(c);
+    const isAlnum = c => c!==undefined && /[A-Za-z0-9_]/.test(c);
+
+    while(i<n){
+      const c = src[i];
+
+      if(c==='\n'){ tokens.push({type:'nl', value:'\n'}); i++; continue; }
+      if(c===' '||c==='\t'||c==='\r'){
+        let j=i; while(j<n && (src[j]===' '||src[j]==='\t'||src[j]==='\r')) j++;
+        tokens.push({type:'ws', value:src.slice(i,j)}); i=j; continue;
+      }
+
+      // comments
+      if(c==='-' && src[i+1]==='-'){
+        let j=i+2;
+        const m = /^\[(=*)\[/.exec(src.slice(j));
+        if(m){
+          const closeTag = ']'+m[1]+']';
+          let close = src.indexOf(closeTag, j+m[0].length);
+          close = close===-1 ? n : close+closeTag.length;
+          tokens.push({type:'comment', value:src.slice(i,close)});
+          i=close; continue;
+        } else {
+          let close = src.indexOf('\n', j);
+          close = close===-1 ? n : close;
+          tokens.push({type:'comment', value:src.slice(i,close)});
+          i=close; continue;
+        }
+      }
+
+      // long strings [[ ]] / [=[ ]=]
+      if(c==='['){
+        const m = /^\[(=*)\[/.exec(src.slice(i));
+        if(m){
+          const closeTag = ']'+m[1]+']';
+          let j=i+m[0].length;
+          let close = src.indexOf(closeTag, j);
+          close = close===-1 ? n : close+closeTag.length;
+          tokens.push({type:'longstring', value:src.slice(i,close)});
+          i=close; continue;
+        }
+      }
+
+      // quoted strings
+      if(c==='"'||c==="'"){
+        const quote=c; let j=i+1; let buf=c; let bailed=false;
+        while(j<n){
+          if(src[j]==='\\'){ buf+=src[j]+(src[j+1]||''); j+=2; continue; }
+          if(src[j]===quote){ buf+=src[j]; j++; break; }
+          if(src[j]==='\n'){ bailed=true; break; }
+          buf+=src[j]; j++;
+        }
+        tokens.push({type:'string', value:buf, bailed});
+        i=j; continue;
+      }
+
+      // numbers
+      if(isDigit(c) || (c==='.' && isDigit(src[i+1]))){
+        let j=i;
+        if(c==='0' && (src[i+1]==='x'||src[i+1]==='X')){
+          j=i+2; while(j<n && /[0-9a-fA-F]/.test(src[j])) j++;
+        } else {
+          while(j<n && /[0-9.]/.test(src[j])) j++;
+          if(src[j]==='e'||src[j]==='E'){ j++; if(src[j]==='+'||src[j]==='-') j++; while(j<n&&isDigit(src[j])) j++; }
+        }
+        tokens.push({type:'number', value:src.slice(i,j)}); i=j; continue;
+      }
+
+      // identifiers / keywords
+      if(isAlpha(c)){
+        let j=i; while(j<n && isAlnum(src[j])) j++;
+        tokens.push({type:'name', value:src.slice(i,j)}); i=j; continue;
+      }
+
+      // punctuation
+      const three = src.slice(i,i+3);
+      const two = src.slice(i,i+2);
+      if(three==='...'){ tokens.push({type:'punct', value:three}); i+=3; continue; }
+      if(['==','~=','<=','>=','..','::'].includes(two)){ tokens.push({type:'punct', value:two}); i+=2; continue; }
+      tokens.push({type:'punct', value:c}); i++;
+    }
+    return tokens;
+  }
+
+  // ---------- VrilzzHub banner ----------
+  const BANNER_ART = [
+    "__     ______  ___ _     ___________   _ _   _ ____",
+    "\\ \\   / /  _ \\|_ _| |   |__  /__  / | | | | | | __ )",
+    " \\ \\ / /| |_) || || |     / /  / /| |_| | | | |  _ \\",
+    "  \\ V / |  _ < | || |___ / /_ / /_|  _  | |_| | |_) |",
+    "   \\_/  |_| \\_\\___|_____/____/____|_| |_|\\___/|____/",
+    ""
+  ].join('\n');
+
+  function buildBanner(){
+    return [
+      '--[[',
+      '',
+      BANNER_ART,
+      '',
+      '    The script is protected by VrilzzHub Obfuscator v1.0.0',
+      '',
+      '    Obfuscate your code on https://vrilzhub.xyz/obfuscation',
+      '',
+      ']]',
+      ''
+    ].join('\n');
+  }
+
+  // ---------- junk templates ----------
+  let junkCounter = 0;
+  function makeVarGen(prefix, style, compactCap){
+    const used = {};
+    return function(n){
+      if(!used[n]){
+        const raw = junkCounter++;
+        const idx = compactCap ? (raw % compactCap) : raw;
+        if(style==='short') used[n] = '_'+toBase26(idx);
+        else if(style==='numeric') used[n] = `_v${idx}`;
+        else used[n] = `_${prefix}${idx.toString(36)}`;
+      }
+      return used[n];
+    };
+  }
+
+  function deadTemplates(v, tag){
+    // NOTE: these must stay pure generic Lua (no Roblox Instance APIs like game:GetService,
+    // workspace, FindFirstChild, Kick, Destroy, require, etc). Luau's type checker still
+    // analyzes code inside "if false" dead branches, so any Instance/typed-API call here
+    // can trigger TypeMismatch / UnknownGlobal lints even though the code never runs.
+    return [
+      ()=>`if false then local ${v(1)} = pcall(function() error("dbg_${tag()}") end) end`,
+      ()=>`if false then error("unreachable_${tag()}") end`,
+      ()=>`if false then local ${v(1)} while true do break end end`,
+      ()=>`if false then local ${v(1)} = select("#", ${randInt(1,9)}, ${randInt(1,9)}) end`,
+      ()=>`if false then local ${v(1)} = function() end ${v(1)}() end`,
+      ()=>`if false then local ${v(1)} = 1/0 local ${v(2)} = ${v(1)} + 1 end`,
+      ()=>`if false then local ${v(1)} = {[${randInt(1,99)}]="${tag()}"} end`,
+      ()=>{ const fk = 'k'+tag(); return `if false then local ${v(1)} = {} ${v(1)}.${fk} = ${randInt(1,999)} local ${v(2)} = ${v(1)}.${fk} end`; },
+    ];
+  }
+  function liveTemplates(v){
+    return [
+      ()=>`do local ${v(1)} = ${randInt(1,999)} + ${randInt(1,999)} local ${v(2)} = ${v(1)} * 2 end`,
+      ()=>`do local ${v(1)} = {} for ${v(2)} = 1, ${randInt(1,4)} do ${v(1)}[${v(2)}] = ${v(2)} end end`,
+      ()=>`do local ${v(1)} = tostring(${randInt(1,999)}) local ${v(2)} = #${v(1)} end`,
+      ()=>`do local ${v(1)} = (${randInt(1,999)} > ${randInt(1,999)}) end`,
+      ()=>`do local ${v(1)} = math.floor(${randInt(1,999)} / 2) end`,
+      ()=>`do local ${v(1)} = string.len("${randSuffix(6)}") end`,
+      ()=>`do local ${v(1)} = os.clock() local ${v(2)} = ${v(1)} end`,
+    ];
+  }
+
+  // "Constant Load" style fusion half: a block that only assigns a literal constant,
+  // analogous to a VM's LOADK operand.
+  function constLoadTemplates(v, tag){
+    return [
+      ()=>`do local ${v(1)} = ${randInt(1,9999)} end`,
+      ()=>`do local ${v(1)} = "${tag()}" end`,
+      ()=>`if false then local ${v(1)} = ${randInt(1,9999)} end`,
+      ()=>`do local ${v(1)} = ${rng()<0.5?'true':'false'} end`,
+    ];
+  }
+  // "Register Copy" style fusion half: a block that only copies one junk variable's
+  // value into another, analogous to a VM's MOVE operand.
+  function regCopyTemplates(v){
+    return [
+      ()=>`do local ${v(1)} = ${randInt(1,999)} local ${v(2)} = ${v(1)} end`,
+      ()=>`if false then local ${v(1)} = ${randInt(1,999)} local ${v(2)} = ${v(1)} end`,
+      ()=>`do local ${v(1)} = "${randSuffix(5)}" local ${v(2)} = ${v(1)} end`,
+    ];
+  }
+  // Synthesized VM Recipes: extra, more layered junk shapes beyond the baseline
+  // dead/live templates, for scripts that want a less "generic obfuscator" look.
+  function recipeTemplates(v, tag){
+    return [
+      ()=>`do local ${v(1)} = {${randInt(1,9)},${randInt(1,9)},${randInt(1,9)}} local ${v(2)} = #${v(1)} end`,
+      ()=>`if false then local ${v(1)} = bit32 and bit32.band(${randInt(1,255)}, ${randInt(1,255)}) or ${randInt(1,255)} end`,
+      ()=>`do local ${v(1)} = string.byte("${tag()}", 1) local ${v(2)} = ${v(1)} end`,
+    ];
+  }
+
+  function templatePool(mode, v, tag, opts){
+    const dead = deadTemplates(v, tag);
+    const live = liveTemplates(v);
+    const recipes = (opts && opts.vmRecipes) ? recipeTemplates(v, tag) : [];
+    switch(mode){
+      case 'dead': return dead.concat(recipes);
+      case 'live': return live.concat(recipes);
+      case 'const': return constLoadTemplates(v, tag);
+      case 'copy': return regCopyTemplates(v);
+      case 'all': return dead.concat(live, constLoadTemplates(v, tag), regCopyTemplates(v), recipes);
+      case 'mix':
+      default: return dead.concat(live, recipes);
+    }
+  }
+
+  function genJunkBlock(mode, prefix, opts){
+    opts = opts || {};
+    const v = makeVarGen(prefix, opts.renameStyle, opts.registerCompaction ? 6 : 0);
+    const pool = templatePool(mode, v, ()=>randSuffix(5), opts);
+    const t = pool[randInt(0, pool.length-1)];
+    return t();
+  }
+
+  // Which two "halves" get paired when Superinstruction Fusion builds a fused block,
+  // per the chosen Fusion Profile.
+  function fusionHalves(profile, fallbackMode){
+    switch(profile){
+      case 'all': return ['all','all'];
+      case 'copy_const': return ['copy','const'];
+      case 'dual_copy': return ['copy','copy'];
+      case 'const_copy': return ['const','copy'];
+      case 'dual_const': return ['const','const'];
+      case 'poly':
+      default: return [fallbackMode, fallbackMode];
+    }
+  }
+
+  // ---------- main obfuscate ----------
+  function obfuscate(src, opts){
+    junkCounter = 0;
+    const tokens = tokenize(src);
+    const runTag = randSuffix(5);
+
+    // pass 1: compute paren depth + header-wait state for each 'nl' token eligibility
+    let parenDepth = 0;
+    let pendingHeader = null; // 'if' | 'for' | 'while'
+    let afterReturn = false; // true while past a 'return'/'break'/'continue' and still in its own block (illegal to add statements here)
+    let blockDepth = 0; // rough nesting depth, counting any block opener (if/do/function/repeat) vs closer (end/until)
+    let returnBlockDepth = null; // blockDepth recorded when afterReturn became true
+    const eligible = new Array(tokens.length).fill(false);
+
+    // words/punct that mean "this line isn't finished yet, it continues onto the next"
+    const CONT_WORDS = new Set(['and','or','not']);
+    const CONT_PUNCT_TRAILING = new Set(['..','+','-','*','/','%','^','==','~=','<','>','<=','>=','=',',','.',':','#']);
+    const CONT_PUNCT_LEADING = new Set(['..','+','*','/','%','^','==','~=','<','>','<=','>=',',','.',':','(','[','{']);
+
+    function prevSig(idx){
+      for(let j=idx-1; j>=0; j--){ if(tokens[j].type!=='ws' && tokens[j].type!=='comment' && tokens[j].type!=='nl') return tokens[j]; }
+      return null;
+    }
+    function nextSig(idx){
+      for(let j=idx+1; j<tokens.length; j++){ if(tokens[j].type!=='ws' && tokens[j].type!=='comment' && tokens[j].type!=='nl') return tokens[j]; }
+      return null;
+    }
+
+    for(let idx=0; idx<tokens.length; idx++){
+      const t = tokens[idx];
+      if(t.type==='punct'){
+        if(t.value==='('||t.value==='['||t.value==='{') parenDepth++;
+        else if(t.value===')'||t.value===']'||t.value==='}') parenDepth = Math.max(0,parenDepth-1);
+      } else if(t.type==='name'){
+        if(parenDepth===0){
+          if(t.value==='if' || t.value==='elseif') pendingHeader='if';
+          else if(t.value==='for') pendingHeader='for';
+          else if(t.value==='while') pendingHeader='while';
+          else if(t.value==='then' && pendingHeader==='if') pendingHeader=null;
+          else if(t.value==='do' && (pendingHeader==='for'||pendingHeader==='while')) pendingHeader=null;
+
+          if(t.value==='if' || t.value==='do' || t.value==='function' || t.value==='repeat'){
+            blockDepth++;
+          } else if(t.value==='end' || t.value==='until'){
+            blockDepth--;
+            if(afterReturn && returnBlockDepth!==null && blockDepth < returnBlockDepth) afterReturn = false;
+          } else if(t.value==='else' || t.value==='elseif'){
+            if(afterReturn && returnBlockDepth!==null && blockDepth === returnBlockDepth) afterReturn = false;
+          }
+
+          if((t.value==='return' || t.value==='break' || t.value==='continue') && !afterReturn){
+            afterReturn = true;
+            returnBlockDepth = blockDepth;
+          }
+        }
+      } else if(t.type==='nl'){
+        let ok = (parenDepth===0 && pendingHeader===null && !afterReturn);
+        if(ok){
+          const p = prevSig(idx), n = nextSig(idx);
+          if(p && ((p.type==='name' && CONT_WORDS.has(p.value)) || (p.type==='punct' && CONT_PUNCT_TRAILING.has(p.value)))) ok = false;
+          if(ok && n && ((n.type==='name' && CONT_WORDS.has(n.value)) || (n.type==='punct' && CONT_PUNCT_LEADING.has(n.value)))) ok = false;
+        }
+        eligible[idx] = ok;
+      }
+    }
+
+    // pass 2: collect pooled strings in source order.
+    // Only strings with NO backslash escapes are pooled+encoded (we need the
+    // literal character content to byte-encode it; escape sequences like \n or
+    // \65 would need a full Lua escape parser to resolve safely, so those are
+    // left untouched rather than risk mangling them).
+    const poolStrings = []; // decoded (unquoted) content, one entry per poolable string, in source order
+    const poolable = []; // parallel to all string tokens in source order -> true/false
+    if(opts.poolStrings){
+      for(const t of tokens){
+        if(t.type==='string' && !t.bailed && t.value.length>=2){
+          const inner = t.value.slice(1,-1);
+          const ok = inner.indexOf('\\')===-1;
+          poolable.push(ok);
+          if(ok) poolStrings.push(inner);
+        }
+      }
+    }
+    const N = poolStrings.length;
+    const shuffledOrder = shuffle([...Array(N).keys()]); // table slot j -> original index
+    const slotOf = new Array(N);
+    shuffledOrder.forEach((origIdx, slotPos)=>{ slotOf[origIdx] = slotPos+1; });
+    const poolVar = `_SP${runTag}`;
+    const poolKeyVar = `_SK${runTag}`;
+    const poolDecodeFn = `_SD${runTag}`;
+    // Per-run XOR key: every pooled string's characters are stored as
+    // (charCode XOR key) numbers, not as literal text, so the table in the
+    // output is a block of numbers instead of the plaintext secret. This is
+    // still reversible (it has to be — Luau still has to run it), but it
+    // removes the "just read the table" shortcut that made strings trivial
+    // to recover by eye or with a 2-line script.
+    const poolKey = randInt(17, 251);
+
+    // pass 3: build output
+    let out = [];
+    let occCounter = 0;
+    let stringIdx = 0;
+    let junkInserted = 0;
+    let fusedBlocks = 0;
+    let atCount = 0;
+    const density = opts.density/100;
+    const junkSize = opts.junkSize;
+    const fusionRate = (opts.fusionRate||0)/100;
+    const atOn = !!opts.antiTamper;
+    const atDensity = (opts.atDensity||0)/100;
+    const atFunc = `_ATH${runTag}`;
+
+    for(let idx=0; idx<tokens.length; idx++){
+      const t = tokens[idx];
+
+      if(t.type==='comment'){
+        if(!opts.stripComments) out.push(t.value);
+        continue;
+      }
+      if(t.type==='string' && opts.poolStrings && !t.bailed && t.value.length>=2){
+        const canPool = poolable[stringIdx++];
+        if(canPool){
+          const slot = slotOf[occCounter++];
+          out.push(`${poolDecodeFn}(${poolVar}[${slot}])`);
+          continue;
+        }
+        // has escape sequences we won't risk re-encoding — leave it inline
+        out.push(t.value);
+        continue;
+      }
+      if(t.type==='ws'){
+        out.push(opts.minify ? ' ' : t.value);
+        continue;
+      }
+      if(t.type==='nl'){
+        out.push('\n');
+        if(eligible[idx] && rng() < density){
+          let k=0;
+          while(k<junkSize){
+            if(opts.fusion && (k+1)<junkSize && rng() < fusionRate){
+              const [m1, m2] = fusionHalves(opts.fusionProfile, opts.junkMode);
+              const remaining = junkSize - k;
+              const parts = [genJunkBlock(m1, runTag, opts), genJunkBlock(m2, runTag, opts)];
+              if(opts.microcode){
+                const extraMax = Math.min(Math.round((opts.microDensity||0)/100 * 2), remaining - 2);
+                for(let e=0; e<extraMax; e++) parts.push(genJunkBlock(m2, runTag, opts));
+              }
+              out.push(`do ${parts.join(' ')} end\n`);
+              junkInserted += parts.length; fusedBlocks++; k += parts.length;
+            } else {
+              out.push(genJunkBlock(opts.junkMode, runTag, opts) + '\n');
+              junkInserted++; k++;
+            }
+          }
+        }
+        if(atOn && eligible[idx] && rng() < atDensity){
+          out.push(`${atFunc}()\n`);
+          atCount++;
+        }
+        continue;
+      }
+      out.push(t.value);
+    }
+
+    let body = out.join('');
+
+    let header = '';
+    if(opts.poolStrings && N>0){
+      const entries = shuffledOrder.map(origIdx => {
+        const content = poolStrings[origIdx];
+        const bytes = [];
+        for(let ci=0; ci<content.length; ci++) bytes.push(content.charCodeAt(ci) ^ poolKey);
+        return '{'+bytes.join(',')+'}';
+      });
+      header =
+        `local ${poolKeyVar} = ${poolKey}\n` +
+        `local function ${poolDecodeFn}(_t) local _o={} for _i=1,#_t do _o[_i]=string.char(bit32.bxor(_t[_i],${poolKeyVar})) end return table.concat(_o) end\n` +
+        `local ${poolVar} = {${entries.join(',')}}\n`;
+    }
+
+    if(atOn && atCount>0){
+      const counterVar = `_ATC${runTag}`;
+      const actionLines = [`warn("[VrilzzHub] Integrity check gagal: script ini sudah dimodifikasi")`];
+      if(opts.atAction==='kick'){
+        actionLines.push(`local _ATP${runTag} = game:GetService("Players").LocalPlayer`);
+        actionLines.push(`if _ATP${runTag} then _ATP${runTag}:Kick("Script telah dimodifikasi - integrity check gagal") end`);
+      }
+      header += [
+        `local ${counterVar} = 0`,
+        `local function ${atFunc}() ${counterVar} = ${counterVar} + 1 end`,
+        `task.spawn(function()`,
+        `    while true do`,
+        `        task.wait(math.random(4,9))`,
+        `        if ${counterVar} ~= ${atCount} then`,
+        ...actionLines.map(l=>'            '+l),
+        `            break`,
+        `        end`,
+        `    end`,
+        `end)`,
+        ''
+      ].join('\n');
+    }
+
+    if(opts.bootstrap){
+      const bootFunc = `_BOOT${runTag}`;
+      // "return" (not a bare call) so a ModuleScript's top-level `return X` still
+      // propagates correctly once everything is wrapped inside the bootstrap function.
+      body = `local function ${bootFunc}()\n${body}\nend\nreturn ${bootFunc}()\n`;
+    }
+
+    return {
+      code: header + body,
+      stats: { junkInserted, stringsPooled: N, antiTamperPoints: atCount, fusedBlocks }
+    };
+  }
+
+  // ---------- VM payload loader (medium tier) ----------
+  // Ini BUKAN custom-opcode VM beneran (itu butuh compiler penuh yang parse ulang
+  // seluruh grammar Lua, risikonya tinggi buat script sembarang). Yang dikerjakan
+  // di sini: seluruh hasil akhir (string Lua) dipecah jadi "chunk" lalu tiap chunk
+  // di-XOR-encode -> jadi array angka. Yang kelihatan di file cuma angka + satu
+  // loader generik yang nyusun ulang & decode saat runtime, baru di-load().
+  // Ini level praktis yang paling "aman" buat dipasang cepat ke sembarang script
+  // tanpa parsing ulang logikanya satu per satu.
+  function vmWrapFinal(code, runTag){
+    const chunkSize = Math.max(16, Math.min(96, parseInt($('vmChunkSize').value,10) || 40));
+    const key = randInt(17, 251);
+
+    // pecah jadi chunk, tiap chunk di-XOR jadi array angka
+    const chunks = [];
+    for(let i=0; i<code.length; i+=chunkSize){
+      chunks.push(code.slice(i, i+chunkSize));
+    }
+    const order = shuffle([...Array(chunks.length).keys()]); // urutan penyimpanan diacak
+    const posOf = new Array(chunks.length);
+    order.forEach((origIdx, slot)=>{ posOf[origIdx] = slot; });
+
+    const encodedSlots = order.map(origIdx => {
+      const c = chunks[origIdx];
+      const bytes = [];
+      for(let ci=0; ci<c.length; ci++) bytes.push(c.charCodeAt(ci) ^ key);
+      return '{'+bytes.join(',')+'}';
+    });
+
+    // checksum ringan atas seluruh payload asli (deteksi kalau ada chunk dicopot/diubah)
+    let chk = 0;
+    for(let i=0;i<code.length;i++) chk = (chk + code.charCodeAt(i) * ((i%7)+1)) % 65521;
+
+    const V = `_VM${runTag}`;      // tabel chunk terenkripsi
+    const O = `_VO${runTag}`;      // urutan asli tiap slot (buat nyusun ulang)
+    const KK = `_VK${runTag}`;     // key XOR
+    const DF = `_VD${runTag}`;     // fungsi decode 1 chunk
+    const CH = `_VC${runTag}`;     // checksum yang diharapkan
+
+    const lines = [];
+    lines.push(`local ${KK} = ${key}`);
+    lines.push(`local ${V} = {${encodedSlots.join(',')}}`);
+    lines.push(`local ${O} = {${posOf.join(',')}}`); // posOf[origIdx] = slot -> dipakai buat baca balik urut asli
+    lines.push(`local ${CH} = ${chk}`);
+    lines.push(`local function ${DF}(_b) local _o={} for _i=1,#_b do _o[_i]=string.char(bit32.bxor(_b[_i],${KK})) end return table.concat(_o) end`);
+    lines.push(`local function _VMRUN${runTag}()`);
+    lines.push(`    local _parts = {}`);
+    lines.push(`    for _oi=1,#${O} do _parts[_oi] = ${DF}(${V}[${O}[_oi]+1]) end`);
+    lines.push(`    local _src = table.concat(_parts)`);
+    lines.push(`    local _chk = 0`);
+    lines.push(`    for _i=1,#_src do _chk = (_chk + string.byte(_src,_i) * ((_i%7)+1)) % 65521 end`);
+    lines.push(`    if _chk ~= ${CH} then error("[VrilzzHub] VM payload checksum mismatch - file corrupt/modified") end`);
+    lines.push(`    local _loader = (loadstring or load)`);
+    lines.push(`    local _fn, _err = _loader(_src)`);
+    lines.push(`    if not _fn then error("[VrilzzHub] VM payload failed to load: "..tostring(_err)) end`);
+    lines.push(`    return _fn()`);
+    lines.push(`end`);
+    lines.push(`return _VMRUN${runTag}()`);
+
+    return lines.join('\n') + '\n';
+  }
+
+  // ---------- control flow flattening (top-level statements only) ----------
+  function flattenTopLevel(src, runTag){
+    const tokens = tokenize(src);
+    let parenDepth=0, pendingHeader=null, afterReturn=false, blockDepth=0, returnBlockDepth=null;
+    const CONT_WORDS = new Set(['and','or','not']);
+    const CONT_PUNCT_TRAILING = new Set(['..','+','-','*','/','%','^','==','~=','<','>','<=','>=','=',',','.',':','#']);
+    const CONT_PUNCT_LEADING = new Set(['..','+','*','/','%','^','==','~=','<','>','<=','>=',',','.',':','(','[','{']);
+    function prevSig(idx){ for(let j=idx-1;j>=0;j--){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
+    function nextSig(idx){ for(let j=idx+1;j<tokens.length;j++){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
+    const topBoundary = new Array(tokens.length).fill(false);
+
+    for(let idx=0; idx<tokens.length; idx++){
+      const t = tokens[idx];
+      if(t.type==='punct'){
+        if(t.value==='('||t.value==='['||t.value==='{') parenDepth++;
+        else if(t.value===')'||t.value===']'||t.value==='}') parenDepth=Math.max(0,parenDepth-1);
+      } else if(t.type==='name'){
+        if(parenDepth===0){
+          if(t.value==='if' || t.value==='elseif') pendingHeader='if';
+          else if(t.value==='for') pendingHeader='for';
+          else if(t.value==='while') pendingHeader='while';
+          else if(t.value==='then' && pendingHeader==='if') pendingHeader=null;
+          else if(t.value==='do' && (pendingHeader==='for'||pendingHeader==='while')) pendingHeader=null;
+
+          if(t.value==='if' || t.value==='do' || t.value==='function' || t.value==='repeat'){
+            blockDepth++;
+          } else if(t.value==='end' || t.value==='until'){
+            blockDepth--;
+            if(afterReturn && returnBlockDepth!==null && blockDepth < returnBlockDepth) afterReturn = false;
+          } else if(t.value==='else' || t.value==='elseif'){
+            if(afterReturn && returnBlockDepth!==null && blockDepth === returnBlockDepth) afterReturn = false;
+          }
+          if((t.value==='return' || t.value==='break' || t.value==='continue') && !afterReturn){
+            afterReturn = true; returnBlockDepth = blockDepth;
+          }
+        }
+      } else if(t.type==='nl'){
+        let ok = (parenDepth===0 && pendingHeader===null && !afterReturn && blockDepth===0);
+        if(ok){
+          const p = prevSig(idx), n = nextSig(idx);
+          if(p && ((p.type==='name' && CONT_WORDS.has(p.value)) || (p.type==='punct' && CONT_PUNCT_TRAILING.has(p.value)))) ok=false;
+          if(ok && n && ((n.type==='name' && CONT_WORDS.has(n.value)) || (n.type==='punct' && CONT_PUNCT_LEADING.has(n.value)))) ok=false;
+        }
+        topBoundary[idx] = ok;
+      }
+    }
+
+    // split into chunks at top-level boundaries
+    let chunks=[], cur=[];
+    for(let idx=0; idx<tokens.length; idx++){
+      cur.push(tokens[idx]);
+      if(topBoundary[idx]){ chunks.push(cur); cur=[]; }
+    }
+    if(cur.length) chunks.push(cur);
+
+    function isTrivial(ch){ return !ch.some(t=> t.type!=='ws' && t.type!=='comment' && t.type!=='nl'); }
+    // fold leading trivial chunks forward into the next chunk
+    for(let i=0;i<chunks.length-1;i++){
+      if(isTrivial(chunks[i])){ chunks[i+1] = chunks[i].concat(chunks[i+1]); chunks[i]=null; }
+    }
+    chunks = chunks.filter(c=>c!==null);
+    // merge any remaining trivial chunk (e.g. a trailing one) back into previous
+    const merged=[];
+    for(const ch of chunks){
+      if(isTrivial(ch) && merged.length>0){ merged[merged.length-1] = merged[merged.length-1].concat(ch); }
+      else merged.push(ch);
+    }
+    if(merged.length < 2) return null; // not enough top-level statements to bother flattening
+
+    const hoisted = [];
+    const outChunks = merged.map(chTokens=>{
+      let i=0; while(i<chTokens.length && (chTokens[i].type==='ws'||chTokens[i].type==='comment'||chTokens[i].type==='nl')) i++;
+      let isReturn = !!(chTokens[i] && chTokens[i].type==='name' && chTokens[i].value==='return');
+      if(chTokens[i] && chTokens[i].type==='name' && chTokens[i].value==='local'){
+        const localIdx=i; let j=i+1;
+        const skipWs = ()=>{ while(chTokens[j] && chTokens[j].type==='ws') j++; };
+        skipWs();
+        if(chTokens[j] && chTokens[j].type==='name' && chTokens[j].value==='function'){
+          j++; skipWs();
+          if(chTokens[j] && chTokens[j].type==='name'){ hoisted.push(chTokens[j].value); }
+          return { text: chTokens.filter((_,k)=>k!==localIdx).map(t=>t.value).join(''), isReturn };
+        }
+        const names=[];
+        while(true){
+          skipWs();
+          if(chTokens[j] && chTokens[j].type==='name'){ names.push(chTokens[j].value); j++; } else break;
+          skipWs();
+          if(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value===','){ j++; continue; } else break;
+        }
+        skipWs();
+        const hasAssign = !!(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value==='=');
+        names.forEach(n=>hoisted.push(n));
+        if(hasAssign){
+          return { text: chTokens.filter((_,k)=>k!==localIdx).map(t=>t.value).join(''), isReturn };
+        }
+        return { text: chTokens.filter((_,k)=> k<localIdx || k>=j).map(t=>t.value).join(''), isReturn };
+      }
+      return { text: chTokens.map(t=>t.value).join(''), isReturn };
+    });
+
+    const uniqHoisted = [...new Set(hoisted)];
+    const stateVar = `_CFS${runTag}`;
+    const usedIds = new Set();
+    function newId(){ let id; do{ id = randInt(1000,9999); } while(usedIds.has(id)); usedIds.add(id); return id; }
+    const ids = outChunks.map(()=>newId());
+
+    const branches = outChunks.map((c, i)=>{
+      const nextId = (i===outChunks.length-1) ? 0 : ids[i+1];
+      const advance = c.isReturn ? '' : `\n${stateVar} = ${nextId}\n`;
+      return { id: ids[i], text: c.text + advance };
+    });
+    const order = shuffle(branches.map((_,i)=>i));
+    let dispatcher = order.map((bi, pos)=>{
+      const kw = pos===0 ? 'if' : 'elseif';
+      return `${kw} ${stateVar} == ${branches[bi].id} then\n${branches[bi].text}`;
+    }).join('') + 'end\n';
+
+    const header = uniqHoisted.length ? `local ${uniqHoisted.join(', ')}\n` : '';
+    return header + `local ${stateVar} = ${ids[0]}\n` + `while ${stateVar} ~= 0 do\n` + dispatcher + `end\n`;
+  }
+
+  // ---------- instruction scheduling (permute independent top-level statements) ----------
+  function scheduleIndependentStatements(src){
+    const tokens = tokenize(src);
+    let parenDepth=0, pendingHeader=null, afterReturn=false, blockDepth=0, returnBlockDepth=null;
+    const CONT_WORDS = new Set(['and','or','not']);
+    const CONT_PUNCT_TRAILING = new Set(['..','+','-','*','/','%','^','==','~=','<','>','<=','>=','=',',','.',':','#']);
+    const CONT_PUNCT_LEADING = new Set(['..','+','*','/','%','^','==','~=','<','>','<=','>=',',','.',':','(','[','{']);
+    function prevSig(idx){ for(let j=idx-1;j>=0;j--){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
+    function nextSig(idx){ for(let j=idx+1;j<tokens.length;j++){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
+    const topBoundary = new Array(tokens.length).fill(false);
+
+    for(let idx=0; idx<tokens.length; idx++){
+      const t = tokens[idx];
+      if(t.type==='punct'){
+        if(t.value==='('||t.value==='['||t.value==='{') parenDepth++;
+        else if(t.value===')'||t.value===']'||t.value==='}') parenDepth=Math.max(0,parenDepth-1);
+      } else if(t.type==='name'){
+        if(parenDepth===0){
+          if(t.value==='if' || t.value==='elseif') pendingHeader='if';
+          else if(t.value==='for') pendingHeader='for';
+          else if(t.value==='while') pendingHeader='while';
+          else if(t.value==='then' && pendingHeader==='if') pendingHeader=null;
+          else if(t.value==='do' && (pendingHeader==='for'||pendingHeader==='while')) pendingHeader=null;
+
+          if(t.value==='if' || t.value==='do' || t.value==='function' || t.value==='repeat'){
+            blockDepth++;
+          } else if(t.value==='end' || t.value==='until'){
+            blockDepth--;
+            if(afterReturn && returnBlockDepth!==null && blockDepth < returnBlockDepth) afterReturn = false;
+          } else if(t.value==='else' || t.value==='elseif'){
+            if(afterReturn && returnBlockDepth!==null && blockDepth === returnBlockDepth) afterReturn = false;
+          }
+          if((t.value==='return' || t.value==='break' || t.value==='continue') && !afterReturn){
+            afterReturn = true; returnBlockDepth = blockDepth;
+          }
+        }
+      } else if(t.type==='nl'){
+        let ok = (parenDepth===0 && pendingHeader===null && !afterReturn && blockDepth===0);
+        if(ok){
+          const p = prevSig(idx), n = nextSig(idx);
+          if(p && ((p.type==='name' && CONT_WORDS.has(p.value)) || (p.type==='punct' && CONT_PUNCT_TRAILING.has(p.value)))) ok=false;
+          if(ok && n && ((n.type==='name' && CONT_WORDS.has(n.value)) || (n.type==='punct' && CONT_PUNCT_LEADING.has(n.value)))) ok=false;
+        }
+        topBoundary[idx] = ok;
+      }
+    }
+
+    let chunks=[], cur=[];
+    for(let idx=0; idx<tokens.length; idx++){
+      cur.push(tokens[idx]);
+      if(topBoundary[idx]){ chunks.push(cur); cur=[]; }
+    }
+    if(cur.length) chunks.push(cur);
+    function isTrivial(ch){ return !ch.some(t=> t.type!=='ws' && t.type!=='comment' && t.type!=='nl'); }
+    for(let i=0;i<chunks.length-1;i++){
+      if(isTrivial(chunks[i])){ chunks[i+1] = chunks[i].concat(chunks[i+1]); chunks[i]=null; }
+    }
+    chunks = chunks.filter(c=>c!==null);
+    const merged=[];
+    for(const ch of chunks){
+      if(isTrivial(ch) && merged.length>0){ merged[merged.length-1] = merged[merged.length-1].concat(ch); }
+      else merged.push(ch);
+    }
+    if(merged.length < 2) return null;
+
+    const KEYWORDS = new Set(['and','or','not','local','function','if','then','else','elseif','end','for','while','do','repeat','until','return','break','continue','in','nil','true','false']);
+
+    function analyze(chTokens){
+      let i=0; while(i<chTokens.length && (chTokens[i].type==='ws'||chTokens[i].type==='comment'||chTokens[i].type==='nl')) i++;
+      const first = chTokens[i];
+      const hasCall = chTokens.some((t,k)=>{
+        if(t.type!=='name' || KEYWORDS.has(t.value)) return false;
+        let j=k+1; while(chTokens[j] && chTokens[j].type==='ws') j++;
+        return !!(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value==='(');
+      });
+      const isBlockHeader = !!(first && first.type==='name' && ['if','for','while','function','do','repeat'].includes(first.value));
+      if(!first || isBlockHeader || hasCall || (first.type==='name' && ['return','break','continue'].includes(first.value))){
+        return { barrier:true };
+      }
+      const isLocal = (first.type==='name' && first.value==='local');
+      let j = i + (isLocal?1:0);
+      const skipWs = ()=>{ while(chTokens[j] && chTokens[j].type==='ws') j++; };
+      const names=[]; let plainTargets=true;
+      while(true){
+        skipWs();
+        if(chTokens[j] && chTokens[j].type==='name' && !KEYWORDS.has(chTokens[j].value)){ names.push(chTokens[j].value); j++; } else break;
+        skipWs();
+        if(chTokens[j] && chTokens[j].type==='punct' && (chTokens[j].value==='.'||chTokens[j].value==='[')){ plainTargets=false; }
+        if(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value===','){ j++; continue; } else break;
+      }
+      skipWs();
+      const hasAssign = !!(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value==='=');
+      if(!hasAssign || !plainTargets || names.length===0) return { barrier:true };
+      const writes = new Set(names);
+      const reads = new Set();
+      for(const t of chTokens){ if(t.type==='name' && !KEYWORDS.has(t.value)) reads.add(t.value); }
+      return { barrier:false, writes, reads };
+    }
+
+    const infos = merged.map(analyze);
+    const outChunks = merged.slice();
+    let idx2=0;
+    while(idx2 < merged.length){
+      if(infos[idx2].barrier){ idx2++; continue; }
+      let j=idx2;
+      while(j<merged.length && !infos[j].barrier) j++;
+      if(j - idx2 > 1){
+        const runIdx=[]; for(let k=idx2;k<j;k++) runIdx.push(k);
+        const mustBefore = runIdx.map(()=>new Set());
+        for(let a=0;a<runIdx.length;a++){
+          for(let b=a+1;b<runIdx.length;b++){
+            const A=infos[runIdx[a]], B=infos[runIdx[b]];
+            let hazard=false;
+            for(const w of A.writes){ if(B.reads.has(w)||B.writes.has(w)) hazard=true; }
+            for(const w of B.writes){ if(A.reads.has(w)) hazard=true; }
+            if(hazard) mustBefore[b].add(a);
+          }
+        }
+        const remaining = new Set(runIdx.map((_,k)=>k));
+        const order=[];
+        while(remaining.size){
+          const ready = [...remaining].filter(k=> [...mustBefore[k]].every(p=>!remaining.has(p)));
+          const pick = ready[randInt(0, ready.length-1)];
+          order.push(pick); remaining.delete(pick);
+        }
+        for(let k=0;k<runIdx.length;k++){ outChunks[runIdx[k]] = merged[runIdx[order[k]]]; }
+      }
+      idx2 = j;
+    }
+    return outChunks.map(ch=>ch.map(t=>t.value).join('')).join('');
+  }
+
+  // ---------- UI wiring ----------
+  const densityEl = $('density'), densVal = $('densVal');
+  densityEl.addEventListener('input', ()=> densVal.textContent = densityEl.value+'%');
+
+  const atDensityEl = $('atDensity'), atDensVal = $('atDensVal');
+  atDensityEl.addEventListener('input', ()=> atDensVal.textContent = atDensityEl.value+'%');
+  $('optAntiTamper').addEventListener('change', (e)=>{
+    $('atPanel').style.display = e.target.checked ? 'flex' : 'none';
+  });
+  $('optVmLoader').addEventListener('change', (e)=>{
+    $('vmLoaderPanel').style.display = e.target.checked ? 'flex' : 'none';
+  });
+  const vmChunkEl = $('vmChunkSize'), vmChunkVal = $('vmChunkVal');
+  vmChunkEl.addEventListener('input', ()=> vmChunkVal.textContent = vmChunkEl.value+' char');
+
+  const fusionRateEl = $('fusionRate'), fusionVal = $('fusionVal');
+  fusionRateEl.addEventListener('input', ()=> fusionVal.textContent = fusionRateEl.value+'%');
+
+  const microDensityEl = $('microDensity'), microVal = $('microVal');
+  microDensityEl.addEventListener('input', ()=> microVal.textContent = microDensityEl.value+'%');
+
+  $('advToggle').addEventListener('click', ()=>{
+    $('advToggle').classList.toggle('open');
+    $('advPanel').classList.toggle('open');
+  });
+
+  // ---------- themed dropdowns (replaces native <select> popups, which can't be
+  // themed and render outside their own card) ----------
+  function enhanceSelect(selId){
+    const sel = $(selId);
+    if(!sel || sel._ddWired) return;
+    sel._ddWired = true;
+    sel.classList.add('native-select-hidden');
+    sel.tabIndex = -1;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'dd';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'dd-trigger';
+    trigger.innerHTML = '<span class="dd-label"></span><svg class="ic sm dd-chev" viewBox="0 0 24 24" fill="none"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const label = trigger.querySelector('.dd-label');
+    const menu = document.createElement('div');
+    menu.className = 'dd-menu';
+    menu.setAttribute('role', 'listbox');
+
+    function render(){
+      const idx = sel.selectedIndex;
+      label.textContent = sel.options[idx] ? sel.options[idx].textContent : '';
+      menu.innerHTML = '';
+      [...sel.options].forEach((opt, i)=>{
+        const o = document.createElement('div');
+        o.className = 'dd-opt' + (i===idx ? ' sel' : '');
+        o.setAttribute('role', 'option');
+        o.textContent = opt.textContent;
+        o.addEventListener('click', ()=>{
+          sel.selectedIndex = i;
+          sel.dispatchEvent(new Event('change', {bubbles:true}));
+          render();
+          closeMenu();
+        });
+        menu.appendChild(o);
+      });
+    }
+    function closeAllDropdowns(){
+      document.querySelectorAll('.dd-menu.open').forEach(m=>m.classList.remove('open'));
+      document.querySelectorAll('.dd-trigger.open').forEach(t=>t.classList.remove('open'));
+    }
+    function closeMenu(){ menu.classList.remove('open'); trigger.classList.remove('open'); }
+    trigger.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const willOpen = !menu.classList.contains('open');
+      closeAllDropdowns();
+      if(willOpen){ menu.classList.add('open'); trigger.classList.add('open'); }
+    });
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+    sel.insertAdjacentElement('afterend', wrap);
+    render();
+    sel._ddRender = render;
+  }
+  document.addEventListener('click', ()=>{
+    document.querySelectorAll('.dd-menu.open').forEach(m=>m.classList.remove('open'));
+    document.querySelectorAll('.dd-trigger.open').forEach(t=>t.classList.remove('open'));
+  });
+  ['junkSize','renameStyle','fusionProfile'].forEach(enhanceSelect);
+
+  // ---------- presets ----------
+  const PRESETS = {
+    normal: { density:25, junkSize:1, junkMode:'mix', minify:false, controlFlow:false, instrSched:false,
+      registerCompaction:false, fusion:false, fusionProfile:'poly', fusionRate:30, vmRecipes:false,
+      microcode:false, microDensity:30, antiTamper:false, atDensity:20, bootstrap:false,
+      vmLoader:false, vmChunkSize:40 },
+    medium: { density:45, junkSize:2, junkMode:'mix', minify:false, controlFlow:false, instrSched:true,
+      registerCompaction:true, fusion:true, fusionProfile:'poly', fusionRate:40, vmRecipes:false,
+      microcode:false, microDensity:30, antiTamper:true, atDensity:25, bootstrap:false,
+      vmLoader:true, vmChunkSize:40 },
+    maximum:{ density:70, junkSize:3, junkMode:'mix', minify:true, controlFlow:true, instrSched:true,
+      registerCompaction:true, fusion:true, fusionProfile:'all', fusionRate:70, vmRecipes:true,
+      microcode:true, microDensity:60, antiTamper:true, atDensity:45, bootstrap:true,
+      vmLoader:true, vmChunkSize:24 },
+  };
+  function applyPreset(name){
+    const p = PRESETS[name]; if(!p) return;
+    densityEl.value = p.density; densVal.textContent = p.density+'%';
+    document.querySelector(`input[name=jt][value="${p.junkMode}"]`).checked = true;
+    $('junkSize').value = String(p.junkSize);
+    $('junkSize')._ddRender && $('junkSize')._ddRender();
+    $('optMinify').checked = p.minify;
+    $('optControlFlow').checked = p.controlFlow;
+    $('optInstrSched').checked = p.instrSched;
+    $('optRegCompact').checked = p.registerCompaction;
+    $('optFusion').checked = p.fusion;
+    $('fusionProfile').value = p.fusionProfile;
+    $('fusionProfile')._ddRender && $('fusionProfile')._ddRender();
+    fusionRateEl.value = p.fusionRate; fusionVal.textContent = p.fusionRate+'%';
+    $('optVmRecipes').checked = p.vmRecipes;
+    $('optMicrocode').checked = p.microcode;
+    microDensityEl.value = p.microDensity; microVal.textContent = p.microDensity+'%';
+    $('optAntiTamper').checked = p.antiTamper;
+    $('atPanel').style.display = p.antiTamper ? 'flex' : 'none';
+    atDensityEl.value = p.atDensity; atDensVal.textContent = p.atDensity+'%';
+    $('optBootstrap').checked = p.bootstrap;
+    $('optVmLoader').checked = p.vmLoader;
+    $('vmLoaderPanel').style.display = p.vmLoader ? 'flex' : 'none';
+    vmChunkEl.value = p.vmChunkSize; vmChunkVal.textContent = p.vmChunkSize+' char';
+    document.querySelectorAll('.preset-btn').forEach(b=> b.classList.toggle('active', b.dataset.preset===name));
+    if(!$('advPanel').classList.contains('open') && (p.controlFlow || p.registerCompaction || p.fusion || p.bootstrap || p.vmLoader)){
+      $('advToggle').classList.add('open'); $('advPanel').classList.add('open');
+    }
+    toast(`Preset "${name}" diterapkan`);
+  }
+  document.querySelectorAll('.preset-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> applyPreset(btn.dataset.preset));
+  });
+
+  $('exampleBtn').addEventListener('click', ()=>{
+    $('input').value =
+`local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local function greet(name)
+    local msg = "Halo, " .. name .. "!"
+    print(msg)
+    return msg
+end
+
+for i = 1, 3 do
+    greet(player.Name)
+end
+
+if player.Name == "Someone" then
+    print("match found")
+else
+    print("no match")
+end
+`;
+  });
+
+  $('clearBtn').addEventListener('click', ()=>{ $('input').value=''; $('output').value=''; });
+
+  $('fileInput').addEventListener('change', (e)=>{
+    const f = e.target.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=> { $('input').value = reader.result; toast('File dimuat: '+f.name); };
+    reader.readAsText(f);
+    window._lastFileName = f.name.replace(/\.[^.]+$/,'');
+  });
+
+  function currentOpts(){
+    return {
+      density: parseInt(densityEl.value,10),
+      junkMode: document.querySelector('input[name=jt]:checked').value,
+      junkSize: parseInt($('junkSize').value,10),
+      poolStrings: $('optStrings').checked,
+      stripComments: $('optComments').checked,
+      minify: $('optMinify').checked,
+      antiTamper: $('optAntiTamper').checked,
+      atDensity: parseInt(atDensityEl.value,10),
+      atAction: document.querySelector('input[name=ata]:checked').value,
+      controlFlow: $('optControlFlow').checked,
+      instrSched: $('optInstrSched').checked,
+      seed: $('seedInput').value,
+      renameStyle: $('renameStyle').value,
+      registerCompaction: $('optRegCompact').checked,
+      fusion: $('optFusion').checked,
+      fusionProfile: $('fusionProfile').value,
+      fusionRate: parseInt($('fusionRate').value,10),
+      vmRecipes: $('optVmRecipes').checked,
+      microcode: $('optMicrocode').checked,
+      microDensity: parseInt($('microDensity').value,10),
+      bootstrap: $('optBootstrap').checked,
+      vmLoader: $('optVmLoader').checked,
+      vmChunkSize: parseInt($('vmChunkSize').value,10),
+    };
+  }
+
+  function run(){
+    const src0 = $('input').value;
+    if(!src0.trim()){ toast('Masukkan script dulu'); return; }
+    const opts = currentOpts();
+    setupRng(opts.seed);
+    let src = src0, cfApplied = false, schedApplied = false;
+    if(opts.instrSched){
+      const sched = scheduleIndependentStatements(src);
+      if(sched){ src = sched; schedApplied = true; }
+    }
+    if(opts.controlFlow){
+      const flat = flattenTopLevel(src, randSuffix(5));
+      if(flat){ src = flat; cfApplied = true; }
+    }
+    const res = obfuscate(src, opts);
+    let finalCode = res.code;
+    let vmApplied = false;
+    if(opts.vmLoader){
+      finalCode = vmWrapFinal(finalCode, randSuffix(5));
+      vmApplied = true;
+    }
+    $('output').value = buildBanner() + finalCode;
+    $('sOrig').textContent = src0.split('\n').length;
+    $('sOut').textContent = $('output').value.split('\n').length;
+    $('sJunk').textContent = res.stats.junkInserted;
+    $('sStr').textContent = res.stats.stringsPooled;
+    $('sFused').textContent = res.stats.fusedBlocks || 0;
+    const skippedNotes = [];
+    if(opts.controlFlow && !cfApplied) skippedNotes.push('control flow');
+    if(opts.instrSched && !schedApplied) skippedNotes.push('instruction scheduling');
+    const extra = vmApplied ? ' (VM Payload Loader aktif)' : '';
+    toast(skippedNotes.length
+      ? `Selesai! (${skippedNotes.join(' & ')} dilewati — script terlalu sederhana/gak cocok, sisanya tetap diproteksi)${extra}`
+      : `Selesai! Cek hasilnya di bawah.${extra}`);
+  }
+
+  $('runBtn').addEventListener('click', run);
+  $('reshuffleBtn').addEventListener('click', ()=>{
+    if(!$('input').value.trim()){ toast('Masukkan script dulu'); return; }
+    if($('seedInput').value.trim()){
+      toast('Seed aktif — hasil akan identik. Kosongkan seed dulu kalau mau acak ulang.');
+    }
+    run();
+  });
+
+  $('copyBtn').addEventListener('click', ()=>{
+    const o = $('output').value;
+    if(!o){ toast('Belum ada hasil'); return; }
+    navigator.clipboard.writeText(o).then(()=>toast('Disalin ke clipboard!'));
+  });
+
+  let _downloads = null;
+  (async ()=>{
+    try{
+      if(window.claude && typeof window.claude.use === 'function'){
+        _downloads = await window.claude.use('downloads');
+      }
+    }catch(e){ _downloads = null; }
+  })();
+
+  $('downloadBtn').addEventListener('click', async ()=>{
+    const o = $('output').value;
+    if(!o){ toast('Belum ada hasil'); return; }
+    const name = (window._lastFileName || 'script') + '_protected.lua';
+    if(!_downloads){
+      try{ if(window.claude && typeof window.claude.use === 'function') _downloads = await window.claude.use('downloads'); }catch(e){}
+    }
+    if(!_downloads){ toast('Download tidak tersedia di sini — pakai tombol Copy ya'); return; }
+    try{
+      await _downloads.save({ filename: name, data: o });
+      toast('Download dimulai');
+    }catch(e){
+      toast('Gagal download — coba Copy manual');
+    }
+  });
+
+})();
+(function(){
+  const sizeEl=document.getElementById('sSize');
+  const out=document.getElementById('output');
+  function fmt(bytes){
+    if(bytes>=1024*1024) return (bytes/1024/1024).toFixed(2)+' MB';
+    return (bytes/1024).toFixed(1)+' KB';
+  }
+  function update(){ sizeEl.textContent = fmt(new Blob([out.value]).size); }
+  document.getElementById('runBtn').addEventListener('click', ()=>setTimeout(update,0));
+  document.getElementById('reshuffleBtn').addEventListener('click', ()=>setTimeout(update,0));
+})();
+</script>
+</body>
+</html>
+
+</body></html>

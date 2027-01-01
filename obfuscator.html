@@ -1,11 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lua Script Protector — Junk Code Injector</title>
-<meta name="claude:search" content="Tool to protect Lua/Roblox scripts by inserting random junk code and dead code, and shuffling string positions, making it harder for others to read while still running normally. The user pastes or uploads a script, adjusts junk code density and type via sliders and checkboxes, then gets a result that can be copied or downloaded. Everything runs locally in the browser, similar to a code obfuscator/minifier. Also known as a Lua obfuscator or script protector.">
+<meta name="claude:search" content="Tool to protect Lua/Roblox scripts by inserting random junk code and dead code, and shuffling string positions, making it harder for others to read while still running normally. The user pastes or uploads a script, adjusts junk code density and type via sliders and checkboxes, then gets a result that can be copied or downloaded. The obfuscation itself runs on a server (Supabase Edge Function); the page only collects options and shows the result. Also known as a Lua obfuscator or script protector.">
 <style>
 :root{color-scheme:dark;--ac:#ff2a3d;--ac2:#ff8f99;--tx:#fff1f2;--mu:#c2a5a9;--line:rgba(255,100,115,.2);--serif:"Cormorant Garamond",Georgia,serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;--panel:#160a0c;--panel2:#0f0607;--gold:#e9c27c;--sec-bg:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0) 40%),var(--panel2)}
 *{box-sizing:border-box}
@@ -108,7 +107,6 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#160a0c;border:1px solid var(--ac);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s ease;z-index:50}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.panel{height:48vh;min-height:300px}.push{margin-left:0}}
-
 .ic{width:17px;height:17px;vertical-align:-4px;flex-shrink:0}
 .ic.sm{width:14px;height:14px;vertical-align:-2.5px;margin-right:1px}
 .logo .ic{width:20px;height:20px;vertical-align:-1px}
@@ -122,7 +120,7 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 <main>
 <header class="bar">
 <div class="logo"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 19.5 5.5V11C19.5 16 16.3 19.8 12 21.5C7.7 19.8 4.5 16 4.5 11V5.5L12 2.5Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12 10.8 14.1 15.3 9.3" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="brand">Lua Script Protector</span><span class="tag">JUNK CODE INJECTOR</span>
-<span class="info push"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="url(#gIc)" stroke-width="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round"/></svg> Protect your script with VrilzHub — your data never leaks.</span>
+<span class="info push"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="url(#gIc)" stroke-width="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round"/></svg> Protect your script with VrilzHub — obfuscation runs on our server, your script is only sent over HTTPS.</span>
 </header>
 
 <div class="bar" id="presets">
@@ -293,842 +291,25 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 </section>
 </div>
 
-<footer>All obfuscation runs locally in your browser — your script is never sent to any server.</footer>
+<div class="note"><b>Note:</b> the obfuscation engine now runs on a server (Supabase Edge Function) — your script is sent over HTTPS to be protected and the result is sent back. The page itself no longer contains the obfuscation algorithm.</div>
+<footer>VrilzzHub — protection runs server-side.</footer>
 </main>
 <script>
 (function(){
   "use strict";
 
-  // ---------- helpers ----------
+  // ======== Supabase Edge Function endpoint ========
+  // Swap these two if you redeploy under a different project/function.
+  const SUPABASE_FUNCTION_URL = 'https://ecjvmviwntuxfapxxptw.supabase.co/functions/v1/protect';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjanZtdml3bnR1eGZhcHh4cHR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MzYyODUsImV4cCI6MjExNDMxMjI4NX0.dsH4B4k8_dzfIPIvsMX9InNI0qEDrK5An0YDVn7OGWA';
+
   const $ = id => document.getElementById(id);
   function toast(msg){
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 1800);
   }
-  // ---------- seeded RNG (Advanced Settings: Identity & Seed) ----------
-  let rng = Math.random;
-  function cyrb53(str){
-    let h1=0xdeadbeef, h2=0x41c6ce57;
-    for(let i=0;i<str.length;i++){
-      const ch = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
-    return (4294967296*(2097151 & h2) + (h1>>>0)) >>> 0;
-  }
-  function mulberry32(a){
-    return function(){
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function setupRng(seedStr){
-    if(seedStr && seedStr.trim()){ rng = mulberry32(cyrb53(seedStr.trim())); }
-    else { rng = Math.random; }
-  }
-  function randSuffix(len){
-    const chars='abcdefghijklmnopqrstuvwxyz0123456789';
-    let s=''; for(let i=0;i<(len||5);i++) s+=chars[Math.floor(rng()*chars.length)];
-    return s;
-  }
-  function randInt(a,b){ return a + Math.floor(rng()*(b-a+1)); }
-  function shuffle(arr){
-    const a = arr.slice();
-    for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
-    return a;
-  }
-  function toBase26(i){
-    let s=''; i++;
-    while(i>0){ i--; s = String.fromCharCode(97+(i%26))+s; i = Math.floor(i/26); }
-    return s;
-  }
 
-  // ---------- lua tokenizer ----------
-  function tokenize(src){
-    const tokens = [];
-    let i=0, n=src.length;
-    const isDigit = c => c>='0'&&c<='9';
-    const isAlpha = c => c!==undefined && /[A-Za-z_]/.test(c);
-    const isAlnum = c => c!==undefined && /[A-Za-z0-9_]/.test(c);
-
-    while(i<n){
-      const c = src[i];
-
-      if(c==='\n'){ tokens.push({type:'nl', value:'\n'}); i++; continue; }
-      if(c===' '||c==='\t'||c==='\r'){
-        let j=i; while(j<n && (src[j]===' '||src[j]==='\t'||src[j]==='\r')) j++;
-        tokens.push({type:'ws', value:src.slice(i,j)}); i=j; continue;
-      }
-
-      // comments
-      if(c==='-' && src[i+1]==='-'){
-        let j=i+2;
-        const m = /^\[(=*)\[/.exec(src.slice(j));
-        if(m){
-          const closeTag = ']'+m[1]+']';
-          let close = src.indexOf(closeTag, j+m[0].length);
-          close = close===-1 ? n : close+closeTag.length;
-          tokens.push({type:'comment', value:src.slice(i,close)});
-          i=close; continue;
-        } else {
-          let close = src.indexOf('\n', j);
-          close = close===-1 ? n : close;
-          tokens.push({type:'comment', value:src.slice(i,close)});
-          i=close; continue;
-        }
-      }
-
-      // long strings [[ ]] / [=[ ]=]
-      if(c==='['){
-        const m = /^\[(=*)\[/.exec(src.slice(i));
-        if(m){
-          const closeTag = ']'+m[1]+']';
-          let j=i+m[0].length;
-          let close = src.indexOf(closeTag, j);
-          close = close===-1 ? n : close+closeTag.length;
-          tokens.push({type:'longstring', value:src.slice(i,close)});
-          i=close; continue;
-        }
-      }
-
-      // quoted strings
-      if(c==='"'||c==="'"){
-        const quote=c; let j=i+1; let buf=c; let bailed=false;
-        while(j<n){
-          if(src[j]==='\\'){ buf+=src[j]+(src[j+1]||''); j+=2; continue; }
-          if(src[j]===quote){ buf+=src[j]; j++; break; }
-          if(src[j]==='\n'){ bailed=true; break; }
-          buf+=src[j]; j++;
-        }
-        tokens.push({type:'string', value:buf, bailed});
-        i=j; continue;
-      }
-
-      // numbers
-      if(isDigit(c) || (c==='.' && isDigit(src[i+1]))){
-        let j=i;
-        if(c==='0' && (src[i+1]==='x'||src[i+1]==='X')){
-          j=i+2; while(j<n && /[0-9a-fA-F]/.test(src[j])) j++;
-        } else {
-          while(j<n && /[0-9.]/.test(src[j])) j++;
-          if(src[j]==='e'||src[j]==='E'){ j++; if(src[j]==='+'||src[j]==='-') j++; while(j<n&&isDigit(src[j])) j++; }
-        }
-        tokens.push({type:'number', value:src.slice(i,j)}); i=j; continue;
-      }
-
-      // identifiers / keywords
-      if(isAlpha(c)){
-        let j=i; while(j<n && isAlnum(src[j])) j++;
-        tokens.push({type:'name', value:src.slice(i,j)}); i=j; continue;
-      }
-
-      // punctuation
-      const three = src.slice(i,i+3);
-      const two = src.slice(i,i+2);
-      if(three==='...'){ tokens.push({type:'punct', value:three}); i+=3; continue; }
-      if(['==','~=','<=','>=','..','::'].includes(two)){ tokens.push({type:'punct', value:two}); i+=2; continue; }
-      tokens.push({type:'punct', value:c}); i++;
-    }
-    return tokens;
-  }
-
-  // ---------- VrilzzHub banner ----------
-  const BANNER_ART = [
-    "__     ______  ___ _     ___________   _ _   _ ____",
-    "\\ \\   / /  _ \\|_ _| |   |__  /__  / | | | | | | __ )",
-    " \\ \\ / /| |_) || || |     / /  / /| |_| | | | |  _ \\",
-    "  \\ V / |  _ < | || |___ / /_ / /_|  _  | |_| | |_) |",
-    "   \\_/  |_| \\_\\___|_____/____/____|_| |_|\\___/|____/",
-    ""
-  ].join('\n');
-
-  function buildBanner(){
-    return [
-      '--[[',
-      '',
-      BANNER_ART,
-      '',
-      '    The script is protected by VrilzzHub Obfuscator v1.0.0',
-      '',
-      '    Obfuscate your code on https://vrilzhub.xyz/obfuscation',
-      '',
-      ']]',
-      ''
-    ].join('\n');
-  }
-
-  // ---------- junk templates ----------
-  let junkCounter = 0;
-  function makeVarGen(prefix, style, compactCap){
-    const used = {};
-    return function(n){
-      if(!used[n]){
-        const raw = junkCounter++;
-        const idx = compactCap ? (raw % compactCap) : raw;
-        if(style==='short') used[n] = '_'+toBase26(idx);
-        else if(style==='numeric') used[n] = `_v${idx}`;
-        else used[n] = `_${prefix}${idx.toString(36)}`;
-      }
-      return used[n];
-    };
-  }
-
-  function deadTemplates(v, tag){
-    // NOTE: these must stay pure generic Lua (no Roblox Instance APIs like game:GetService,
-    // workspace, FindFirstChild, Kick, Destroy, require, etc). Luau's type checker still
-    // analyzes code inside "if false" dead branches, so any Instance/typed-API call here
-    // can trigger TypeMismatch / UnknownGlobal lints even though the code never runs.
-    return [
-      ()=>`if false then local ${v(1)} = pcall(function() error("dbg_${tag()}") end) end`,
-      ()=>`if false then error("unreachable_${tag()}") end`,
-      ()=>`if false then local ${v(1)} while true do break end end`,
-      ()=>`if false then local ${v(1)} = select("#", ${randInt(1,9)}, ${randInt(1,9)}) end`,
-      ()=>`if false then local ${v(1)} = function() end ${v(1)}() end`,
-      ()=>`if false then local ${v(1)} = 1/0 local ${v(2)} = ${v(1)} + 1 end`,
-      ()=>`if false then local ${v(1)} = {[${randInt(1,99)}]="${tag()}"} end`,
-      ()=>{ const fk = 'k'+tag(); return `if false then local ${v(1)} = {} ${v(1)}.${fk} = ${randInt(1,999)} local ${v(2)} = ${v(1)}.${fk} end`; },
-    ];
-  }
-  function liveTemplates(v){
-    return [
-      ()=>`do local ${v(1)} = ${randInt(1,999)} + ${randInt(1,999)} local ${v(2)} = ${v(1)} * 2 end`,
-      ()=>`do local ${v(1)} = {} for ${v(2)} = 1, ${randInt(1,4)} do ${v(1)}[${v(2)}] = ${v(2)} end end`,
-      ()=>`do local ${v(1)} = tostring(${randInt(1,999)}) local ${v(2)} = #${v(1)} end`,
-      ()=>`do local ${v(1)} = (${randInt(1,999)} > ${randInt(1,999)}) end`,
-      ()=>`do local ${v(1)} = math.floor(${randInt(1,999)} / 2) end`,
-      ()=>`do local ${v(1)} = string.len("${randSuffix(6)}") end`,
-      ()=>`do local ${v(1)} = os.clock() local ${v(2)} = ${v(1)} end`,
-    ];
-  }
-
-  // "Constant Load" style fusion half: a block that only assigns a literal constant,
-  // analogous to a VM's LOADK operand.
-  function constLoadTemplates(v, tag){
-    return [
-      ()=>`do local ${v(1)} = ${randInt(1,9999)} end`,
-      ()=>`do local ${v(1)} = "${tag()}" end`,
-      ()=>`if false then local ${v(1)} = ${randInt(1,9999)} end`,
-      ()=>`do local ${v(1)} = ${rng()<0.5?'true':'false'} end`,
-    ];
-  }
-  // "Register Copy" style fusion half: a block that only copies one junk variable's
-  // value into another, analogous to a VM's MOVE operand.
-  function regCopyTemplates(v){
-    return [
-      ()=>`do local ${v(1)} = ${randInt(1,999)} local ${v(2)} = ${v(1)} end`,
-      ()=>`if false then local ${v(1)} = ${randInt(1,999)} local ${v(2)} = ${v(1)} end`,
-      ()=>`do local ${v(1)} = "${randSuffix(5)}" local ${v(2)} = ${v(1)} end`,
-    ];
-  }
-  // Synthesized VM Recipes: extra, more layered junk shapes beyond the baseline
-  // dead/live templates, for scripts that want a less "generic obfuscator" look.
-  function recipeTemplates(v, tag){
-    return [
-      ()=>`do local ${v(1)} = {${randInt(1,9)},${randInt(1,9)},${randInt(1,9)}} local ${v(2)} = #${v(1)} end`,
-      ()=>`if false then local ${v(1)} = bit32 and bit32.band(${randInt(1,255)}, ${randInt(1,255)}) or ${randInt(1,255)} end`,
-      ()=>`do local ${v(1)} = string.byte("${tag()}", 1) local ${v(2)} = ${v(1)} end`,
-    ];
-  }
-
-  function templatePool(mode, v, tag, opts){
-    const dead = deadTemplates(v, tag);
-    const live = liveTemplates(v);
-    const recipes = (opts && opts.vmRecipes) ? recipeTemplates(v, tag) : [];
-    switch(mode){
-      case 'dead': return dead.concat(recipes);
-      case 'live': return live.concat(recipes);
-      case 'const': return constLoadTemplates(v, tag);
-      case 'copy': return regCopyTemplates(v);
-      case 'all': return dead.concat(live, constLoadTemplates(v, tag), regCopyTemplates(v), recipes);
-      case 'mix':
-      default: return dead.concat(live, recipes);
-    }
-  }
-
-  function genJunkBlock(mode, prefix, opts){
-    opts = opts || {};
-    const v = makeVarGen(prefix, opts.renameStyle, opts.registerCompaction ? 6 : 0);
-    const pool = templatePool(mode, v, ()=>randSuffix(5), opts);
-    const t = pool[randInt(0, pool.length-1)];
-    return t();
-  }
-
-  // Which two "halves" get paired when Superinstruction Fusion builds a fused block,
-  // per the chosen Fusion Profile.
-  function fusionHalves(profile, fallbackMode){
-    switch(profile){
-      case 'all': return ['all','all'];
-      case 'copy_const': return ['copy','const'];
-      case 'dual_copy': return ['copy','copy'];
-      case 'const_copy': return ['const','copy'];
-      case 'dual_const': return ['const','const'];
-      case 'poly':
-      default: return [fallbackMode, fallbackMode];
-    }
-  }
-
-  // ---------- main obfuscate ----------
-  function obfuscate(src, opts){
-    junkCounter = 0;
-    const tokens = tokenize(src);
-    const runTag = randSuffix(5);
-
-    // pass 1: compute paren depth + header-wait state for each 'nl' token eligibility
-    let parenDepth = 0;
-    let pendingHeader = null; // 'if' | 'for' | 'while'
-    let afterReturn = false; // true while past a 'return'/'break'/'continue' and still in its own block (illegal to add statements here)
-    let blockDepth = 0; // rough nesting depth, counting any block opener (if/do/function/repeat) vs closer (end/until)
-    let returnBlockDepth = null; // blockDepth recorded when afterReturn became true
-    const eligible = new Array(tokens.length).fill(false);
-
-    // words/punct that mean "this line isn't finished yet, it continues onto the next"
-    const CONT_WORDS = new Set(['and','or','not']);
-    const CONT_PUNCT_TRAILING = new Set(['..','+','-','*','/','%','^','==','~=','<','>','<=','>=','=',',','.',':','#']);
-    const CONT_PUNCT_LEADING = new Set(['..','+','*','/','%','^','==','~=','<','>','<=','>=',',','.',':','(','[','{']);
-
-    function prevSig(idx){
-      for(let j=idx-1; j>=0; j--){ if(tokens[j].type!=='ws' && tokens[j].type!=='comment' && tokens[j].type!=='nl') return tokens[j]; }
-      return null;
-    }
-    function nextSig(idx){
-      for(let j=idx+1; j<tokens.length; j++){ if(tokens[j].type!=='ws' && tokens[j].type!=='comment' && tokens[j].type!=='nl') return tokens[j]; }
-      return null;
-    }
-
-    for(let idx=0; idx<tokens.length; idx++){
-      const t = tokens[idx];
-      if(t.type==='punct'){
-        if(t.value==='('||t.value==='['||t.value==='{') parenDepth++;
-        else if(t.value===')'||t.value===']'||t.value==='}') parenDepth = Math.max(0,parenDepth-1);
-      } else if(t.type==='name'){
-        if(parenDepth===0){
-          if(t.value==='if' || t.value==='elseif') pendingHeader='if';
-          else if(t.value==='for') pendingHeader='for';
-          else if(t.value==='while') pendingHeader='while';
-          else if(t.value==='then' && pendingHeader==='if') pendingHeader=null;
-          else if(t.value==='do' && (pendingHeader==='for'||pendingHeader==='while')) pendingHeader=null;
-
-          if(t.value==='if' || t.value==='do' || t.value==='function' || t.value==='repeat'){
-            blockDepth++;
-          } else if(t.value==='end' || t.value==='until'){
-            blockDepth--;
-            if(afterReturn && returnBlockDepth!==null && blockDepth < returnBlockDepth) afterReturn = false;
-          } else if(t.value==='else' || t.value==='elseif'){
-            if(afterReturn && returnBlockDepth!==null && blockDepth === returnBlockDepth) afterReturn = false;
-          }
-
-          if((t.value==='return' || t.value==='break' || t.value==='continue') && !afterReturn){
-            afterReturn = true;
-            returnBlockDepth = blockDepth;
-          }
-        }
-      } else if(t.type==='nl'){
-        let ok = (parenDepth===0 && pendingHeader===null && !afterReturn);
-        if(ok){
-          const p = prevSig(idx), n = nextSig(idx);
-          if(p && ((p.type==='name' && CONT_WORDS.has(p.value)) || (p.type==='punct' && CONT_PUNCT_TRAILING.has(p.value)))) ok = false;
-          if(ok && n && ((n.type==='name' && CONT_WORDS.has(n.value)) || (n.type==='punct' && CONT_PUNCT_LEADING.has(n.value)))) ok = false;
-        }
-        eligible[idx] = ok;
-      }
-    }
-
-    // pass 2: collect pooled strings in source order.
-    // Only strings with NO backslash escapes are pooled+encoded (we need the
-    // literal character content to byte-encode it; escape sequences like \n or
-    // \65 would need a full Lua escape parser to resolve safely, so those are
-    // left untouched rather than risk mangling them).
-    const poolStrings = []; // decoded (unquoted) content, one entry per poolable string, in source order
-    const poolable = []; // parallel to all string tokens in source order -> true/false
-    if(opts.poolStrings){
-      for(const t of tokens){
-        if(t.type==='string' && !t.bailed && t.value.length>=2){
-          const inner = t.value.slice(1,-1);
-          const ok = inner.indexOf('\\')===-1;
-          poolable.push(ok);
-          if(ok) poolStrings.push(inner);
-        }
-      }
-    }
-    const N = poolStrings.length;
-    const shuffledOrder = shuffle([...Array(N).keys()]); // table slot j -> original index
-    const slotOf = new Array(N);
-    shuffledOrder.forEach((origIdx, slotPos)=>{ slotOf[origIdx] = slotPos+1; });
-    const poolVar = `_SP${runTag}`;
-    const poolKeyVar = `_SK${runTag}`;
-    const poolDecodeFn = `_SD${runTag}`;
-    // Per-run XOR key: every pooled string's characters are stored as
-    // (charCode XOR key) numbers, not as literal text, so the table in the
-    // output is a block of numbers instead of the plaintext secret. This is
-    // still reversible (it has to be — Luau still has to run it), but it
-    // removes the "just read the table" shortcut that made strings trivial
-    // to recover by eye or with a 2-line script.
-    const poolKey = randInt(17, 251);
-
-    // pass 3: build output
-    let out = [];
-    let occCounter = 0;
-    let stringIdx = 0;
-    let junkInserted = 0;
-    let fusedBlocks = 0;
-    let atCount = 0;
-    const density = opts.density/100;
-    const junkSize = opts.junkSize;
-    const fusionRate = (opts.fusionRate||0)/100;
-    const atOn = !!opts.antiTamper;
-    const atDensity = (opts.atDensity||0)/100;
-    const atFunc = `_ATH${runTag}`;
-
-    for(let idx=0; idx<tokens.length; idx++){
-      const t = tokens[idx];
-
-      if(t.type==='comment'){
-        if(!opts.stripComments) out.push(t.value);
-        continue;
-      }
-      if(t.type==='string' && opts.poolStrings && !t.bailed && t.value.length>=2){
-        const canPool = poolable[stringIdx++];
-        if(canPool){
-          const slot = slotOf[occCounter++];
-          out.push(`${poolDecodeFn}(${poolVar}[${slot}])`);
-          continue;
-        }
-        // has escape sequences we won't risk re-encoding — leave it inline
-        out.push(t.value);
-        continue;
-      }
-      if(t.type==='ws'){
-        out.push(opts.minify ? ' ' : t.value);
-        continue;
-      }
-      if(t.type==='nl'){
-        out.push('\n');
-        if(eligible[idx] && rng() < density){
-          let k=0;
-          while(k<junkSize){
-            if(opts.fusion && (k+1)<junkSize && rng() < fusionRate){
-              const [m1, m2] = fusionHalves(opts.fusionProfile, opts.junkMode);
-              const remaining = junkSize - k;
-              const parts = [genJunkBlock(m1, runTag, opts), genJunkBlock(m2, runTag, opts)];
-              if(opts.microcode){
-                const extraMax = Math.min(Math.round((opts.microDensity||0)/100 * 2), remaining - 2);
-                for(let e=0; e<extraMax; e++) parts.push(genJunkBlock(m2, runTag, opts));
-              }
-              out.push(`do ${parts.join(' ')} end\n`);
-              junkInserted += parts.length; fusedBlocks++; k += parts.length;
-            } else {
-              out.push(genJunkBlock(opts.junkMode, runTag, opts) + '\n');
-              junkInserted++; k++;
-            }
-          }
-        }
-        if(atOn && eligible[idx] && rng() < atDensity){
-          out.push(`${atFunc}()\n`);
-          atCount++;
-        }
-        continue;
-      }
-      out.push(t.value);
-    }
-
-    let body = out.join('');
-
-    let header = '';
-    if(opts.poolStrings && N>0){
-      const entries = shuffledOrder.map(origIdx => {
-        const content = poolStrings[origIdx];
-        const bytes = [];
-        for(let ci=0; ci<content.length; ci++) bytes.push(content.charCodeAt(ci) ^ poolKey);
-        return '{'+bytes.join(',')+'}';
-      });
-      header =
-        `local ${poolKeyVar} = ${poolKey}\n` +
-        `local function ${poolDecodeFn}(_t) local _o={} for _i=1,#_t do _o[_i]=string.char(bit32.bxor(_t[_i],${poolKeyVar})) end return table.concat(_o) end\n` +
-        `local ${poolVar} = {${entries.join(',')}}\n`;
-    }
-
-    if(atOn && atCount>0){
-      const counterVar = `_ATC${runTag}`;
-      const actionLines = [`warn("[VrilzzHub] Integrity check failed: this script has been modified")`];
-      if(opts.atAction==='kick'){
-        actionLines.push(`local _ATP${runTag} = game:GetService("Players").LocalPlayer`);
-        actionLines.push(`if _ATP${runTag} then _ATP${runTag}:Kick("Script has been modified - integrity check failed") end`);
-      }
-      header += [
-        `local ${counterVar} = 0`,
-        `local function ${atFunc}() ${counterVar} = ${counterVar} + 1 end`,
-        `task.spawn(function()`,
-        `    while true do`,
-        `        task.wait(math.random(4,9))`,
-        `        if ${counterVar} ~= ${atCount} then`,
-        ...actionLines.map(l=>'            '+l),
-        `            break`,
-        `        end`,
-        `    end`,
-        `end)`,
-        ''
-      ].join('\n');
-    }
-
-    if(opts.bootstrap){
-      const bootFunc = `_BOOT${runTag}`;
-      // "return" (not a bare call) so a ModuleScript's top-level `return X` still
-      // propagates correctly once everything is wrapped inside the bootstrap function.
-      body = `local function ${bootFunc}()\n${body}\nend\nreturn ${bootFunc}()\n`;
-    }
-
-    return {
-      code: header + body,
-      stats: { junkInserted, stringsPooled: N, antiTamperPoints: atCount, fusedBlocks }
-    };
-  }
-
-  // ---------- VM payload loader (medium tier) ----------
-  // Ini BUKAN custom-opcode VM beneran (itu butuh compiler penuh yang parse ulang
-  // seluruh grammar Lua, risikonya tinggi buat script sembarang). Yang dikerjakan
-  // di sini: seluruh hasil akhir (string Lua) dipecah jadi "chunk" lalu tiap chunk
-  // di-XOR-encode -> jadi array angka. Yang kelihatan di file cuma angka + satu
-  // loader generik yang nyusun ulang & decode saat runtime, baru di-load().
-  // Ini level praktis yang paling "aman" buat dipasang cepat ke sembarang script
-  // tanpa parsing ulang logikanya satu per satu.
-  function vmWrapFinal(code, runTag){
-    const chunkSize = Math.max(16, Math.min(96, parseInt($('vmChunkSize').value,10) || 40));
-    const key = randInt(17, 251);
-
-    // pecah jadi chunk, tiap chunk di-XOR jadi array angka
-    const chunks = [];
-    for(let i=0; i<code.length; i+=chunkSize){
-      chunks.push(code.slice(i, i+chunkSize));
-    }
-    const order = shuffle([...Array(chunks.length).keys()]); // urutan penyimpanan diacak
-    const posOf = new Array(chunks.length);
-    order.forEach((origIdx, slot)=>{ posOf[origIdx] = slot; });
-
-    const encodedSlots = order.map(origIdx => {
-      const c = chunks[origIdx];
-      const bytes = [];
-      for(let ci=0; ci<c.length; ci++) bytes.push(c.charCodeAt(ci) ^ key);
-      return '{'+bytes.join(',')+'}';
-    });
-
-    // checksum ringan atas seluruh payload asli (deteksi kalau ada chunk dicopot/diubah)
-    let chk = 0;
-    for(let i=0;i<code.length;i++) chk = (chk + code.charCodeAt(i) * ((i%7)+1)) % 65521;
-
-    const V = `_VM${runTag}`;      // tabel chunk terenkripsi
-    const O = `_VO${runTag}`;      // urutan asli tiap slot (buat nyusun ulang)
-    const KK = `_VK${runTag}`;     // key XOR
-    const DF = `_VD${runTag}`;     // fungsi decode 1 chunk
-    const CH = `_VC${runTag}`;     // checksum yang diharapkan
-
-    const lines = [];
-    lines.push(`local ${KK} = ${key}`);
-    lines.push(`local ${V} = {${encodedSlots.join(',')}}`);
-    lines.push(`local ${O} = {${posOf.join(',')}}`); // posOf[origIdx] = slot -> dipakai buat baca balik urut asli
-    lines.push(`local ${CH} = ${chk}`);
-    lines.push(`local function ${DF}(_b) local _o={} for _i=1,#_b do _o[_i]=string.char(bit32.bxor(_b[_i],${KK})) end return table.concat(_o) end`);
-    lines.push(`local function _VMRUN${runTag}()`);
-    lines.push(`    local _parts = {}`);
-    lines.push(`    for _oi=1,#${O} do _parts[_oi] = ${DF}(${V}[${O}[_oi]+1]) end`);
-    lines.push(`    local _src = table.concat(_parts)`);
-    lines.push(`    local _chk = 0`);
-    lines.push(`    for _i=1,#_src do _chk = (_chk + string.byte(_src,_i) * ((_i%7)+1)) % 65521 end`);
-    lines.push(`    if _chk ~= ${CH} then error("[VrilzzHub] VM payload checksum mismatch - file corrupt/modified") end`);
-    lines.push(`    local _loader = (loadstring or load)`);
-    lines.push(`    local _fn, _err = _loader(_src)`);
-    lines.push(`    if not _fn then error("[VrilzzHub] VM payload failed to load: "..tostring(_err)) end`);
-    lines.push(`    return _fn()`);
-    lines.push(`end`);
-    lines.push(`return _VMRUN${runTag}()`);
-
-    return lines.join('\n') + '\n';
-  }
-
-  // ---------- control flow flattening (top-level statements only) ----------
-  function flattenTopLevel(src, runTag){
-    const tokens = tokenize(src);
-    let parenDepth=0, pendingHeader=null, afterReturn=false, blockDepth=0, returnBlockDepth=null;
-    const CONT_WORDS = new Set(['and','or','not']);
-    const CONT_PUNCT_TRAILING = new Set(['..','+','-','*','/','%','^','==','~=','<','>','<=','>=','=',',','.',':','#']);
-    const CONT_PUNCT_LEADING = new Set(['..','+','*','/','%','^','==','~=','<','>','<=','>=',',','.',':','(','[','{']);
-    function prevSig(idx){ for(let j=idx-1;j>=0;j--){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
-    function nextSig(idx){ for(let j=idx+1;j<tokens.length;j++){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
-    const topBoundary = new Array(tokens.length).fill(false);
-
-    for(let idx=0; idx<tokens.length; idx++){
-      const t = tokens[idx];
-      if(t.type==='punct'){
-        if(t.value==='('||t.value==='['||t.value==='{') parenDepth++;
-        else if(t.value===')'||t.value===']'||t.value==='}') parenDepth=Math.max(0,parenDepth-1);
-      } else if(t.type==='name'){
-        if(parenDepth===0){
-          if(t.value==='if' || t.value==='elseif') pendingHeader='if';
-          else if(t.value==='for') pendingHeader='for';
-          else if(t.value==='while') pendingHeader='while';
-          else if(t.value==='then' && pendingHeader==='if') pendingHeader=null;
-          else if(t.value==='do' && (pendingHeader==='for'||pendingHeader==='while')) pendingHeader=null;
-
-          if(t.value==='if' || t.value==='do' || t.value==='function' || t.value==='repeat'){
-            blockDepth++;
-          } else if(t.value==='end' || t.value==='until'){
-            blockDepth--;
-            if(afterReturn && returnBlockDepth!==null && blockDepth < returnBlockDepth) afterReturn = false;
-          } else if(t.value==='else' || t.value==='elseif'){
-            if(afterReturn && returnBlockDepth!==null && blockDepth === returnBlockDepth) afterReturn = false;
-          }
-          if((t.value==='return' || t.value==='break' || t.value==='continue') && !afterReturn){
-            afterReturn = true; returnBlockDepth = blockDepth;
-          }
-        }
-      } else if(t.type==='nl'){
-        let ok = (parenDepth===0 && pendingHeader===null && !afterReturn && blockDepth===0);
-        if(ok){
-          const p = prevSig(idx), n = nextSig(idx);
-          if(p && ((p.type==='name' && CONT_WORDS.has(p.value)) || (p.type==='punct' && CONT_PUNCT_TRAILING.has(p.value)))) ok=false;
-          if(ok && n && ((n.type==='name' && CONT_WORDS.has(n.value)) || (n.type==='punct' && CONT_PUNCT_LEADING.has(n.value)))) ok=false;
-        }
-        topBoundary[idx] = ok;
-      }
-    }
-
-    // split into chunks at top-level boundaries
-    let chunks=[], cur=[];
-    for(let idx=0; idx<tokens.length; idx++){
-      cur.push(tokens[idx]);
-      if(topBoundary[idx]){ chunks.push(cur); cur=[]; }
-    }
-    if(cur.length) chunks.push(cur);
-
-    function isTrivial(ch){ return !ch.some(t=> t.type!=='ws' && t.type!=='comment' && t.type!=='nl'); }
-    // fold leading trivial chunks forward into the next chunk
-    for(let i=0;i<chunks.length-1;i++){
-      if(isTrivial(chunks[i])){ chunks[i+1] = chunks[i].concat(chunks[i+1]); chunks[i]=null; }
-    }
-    chunks = chunks.filter(c=>c!==null);
-    // merge any remaining trivial chunk (e.g. a trailing one) back into previous
-    const merged=[];
-    for(const ch of chunks){
-      if(isTrivial(ch) && merged.length>0){ merged[merged.length-1] = merged[merged.length-1].concat(ch); }
-      else merged.push(ch);
-    }
-    if(merged.length < 2) return null; // not enough top-level statements to bother flattening
-
-    const hoisted = [];
-    const outChunks = merged.map(chTokens=>{
-      let i=0; while(i<chTokens.length && (chTokens[i].type==='ws'||chTokens[i].type==='comment'||chTokens[i].type==='nl')) i++;
-      let isReturn = !!(chTokens[i] && chTokens[i].type==='name' && chTokens[i].value==='return');
-      if(chTokens[i] && chTokens[i].type==='name' && chTokens[i].value==='local'){
-        const localIdx=i; let j=i+1;
-        const skipWs = ()=>{ while(chTokens[j] && chTokens[j].type==='ws') j++; };
-        skipWs();
-        if(chTokens[j] && chTokens[j].type==='name' && chTokens[j].value==='function'){
-          j++; skipWs();
-          if(chTokens[j] && chTokens[j].type==='name'){ hoisted.push(chTokens[j].value); }
-          return { text: chTokens.filter((_,k)=>k!==localIdx).map(t=>t.value).join(''), isReturn };
-        }
-        const names=[];
-        while(true){
-          skipWs();
-          if(chTokens[j] && chTokens[j].type==='name'){ names.push(chTokens[j].value); j++; } else break;
-          skipWs();
-          if(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value===','){ j++; continue; } else break;
-        }
-        skipWs();
-        const hasAssign = !!(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value==='=');
-        names.forEach(n=>hoisted.push(n));
-        if(hasAssign){
-          return { text: chTokens.filter((_,k)=>k!==localIdx).map(t=>t.value).join(''), isReturn };
-        }
-        return { text: chTokens.filter((_,k)=> k<localIdx || k>=j).map(t=>t.value).join(''), isReturn };
-      }
-      return { text: chTokens.map(t=>t.value).join(''), isReturn };
-    });
-
-    const uniqHoisted = [...new Set(hoisted)];
-    const stateVar = `_CFS${runTag}`;
-    const usedIds = new Set();
-    function newId(){ let id; do{ id = randInt(1000,9999); } while(usedIds.has(id)); usedIds.add(id); return id; }
-    const ids = outChunks.map(()=>newId());
-
-    const branches = outChunks.map((c, i)=>{
-      const nextId = (i===outChunks.length-1) ? 0 : ids[i+1];
-      const advance = c.isReturn ? '' : `\n${stateVar} = ${nextId}\n`;
-      return { id: ids[i], text: c.text + advance };
-    });
-    const order = shuffle(branches.map((_,i)=>i));
-    let dispatcher = order.map((bi, pos)=>{
-      const kw = pos===0 ? 'if' : 'elseif';
-      return `${kw} ${stateVar} == ${branches[bi].id} then\n${branches[bi].text}`;
-    }).join('') + 'end\n';
-
-    const header = uniqHoisted.length ? `local ${uniqHoisted.join(', ')}\n` : '';
-    return header + `local ${stateVar} = ${ids[0]}\n` + `while ${stateVar} ~= 0 do\n` + dispatcher + `end\n`;
-  }
-
-  // ---------- instruction scheduling (permute independent top-level statements) ----------
-  function scheduleIndependentStatements(src){
-    const tokens = tokenize(src);
-    let parenDepth=0, pendingHeader=null, afterReturn=false, blockDepth=0, returnBlockDepth=null;
-    const CONT_WORDS = new Set(['and','or','not']);
-    const CONT_PUNCT_TRAILING = new Set(['..','+','-','*','/','%','^','==','~=','<','>','<=','>=','=',',','.',':','#']);
-    const CONT_PUNCT_LEADING = new Set(['..','+','*','/','%','^','==','~=','<','>','<=','>=',',','.',':','(','[','{']);
-    function prevSig(idx){ for(let j=idx-1;j>=0;j--){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
-    function nextSig(idx){ for(let j=idx+1;j<tokens.length;j++){ if(tokens[j].type!=='ws'&&tokens[j].type!=='comment'&&tokens[j].type!=='nl') return tokens[j]; } return null; }
-    const topBoundary = new Array(tokens.length).fill(false);
-
-    for(let idx=0; idx<tokens.length; idx++){
-      const t = tokens[idx];
-      if(t.type==='punct'){
-        if(t.value==='('||t.value==='['||t.value==='{') parenDepth++;
-        else if(t.value===')'||t.value===']'||t.value==='}') parenDepth=Math.max(0,parenDepth-1);
-      } else if(t.type==='name'){
-        if(parenDepth===0){
-          if(t.value==='if' || t.value==='elseif') pendingHeader='if';
-          else if(t.value==='for') pendingHeader='for';
-          else if(t.value==='while') pendingHeader='while';
-          else if(t.value==='then' && pendingHeader==='if') pendingHeader=null;
-          else if(t.value==='do' && (pendingHeader==='for'||pendingHeader==='while')) pendingHeader=null;
-
-          if(t.value==='if' || t.value==='do' || t.value==='function' || t.value==='repeat'){
-            blockDepth++;
-          } else if(t.value==='end' || t.value==='until'){
-            blockDepth--;
-            if(afterReturn && returnBlockDepth!==null && blockDepth < returnBlockDepth) afterReturn = false;
-          } else if(t.value==='else' || t.value==='elseif'){
-            if(afterReturn && returnBlockDepth!==null && blockDepth === returnBlockDepth) afterReturn = false;
-          }
-          if((t.value==='return' || t.value==='break' || t.value==='continue') && !afterReturn){
-            afterReturn = true; returnBlockDepth = blockDepth;
-          }
-        }
-      } else if(t.type==='nl'){
-        let ok = (parenDepth===0 && pendingHeader===null && !afterReturn && blockDepth===0);
-        if(ok){
-          const p = prevSig(idx), n = nextSig(idx);
-          if(p && ((p.type==='name' && CONT_WORDS.has(p.value)) || (p.type==='punct' && CONT_PUNCT_TRAILING.has(p.value)))) ok=false;
-          if(ok && n && ((n.type==='name' && CONT_WORDS.has(n.value)) || (n.type==='punct' && CONT_PUNCT_LEADING.has(n.value)))) ok=false;
-        }
-        topBoundary[idx] = ok;
-      }
-    }
-
-    let chunks=[], cur=[];
-    for(let idx=0; idx<tokens.length; idx++){
-      cur.push(tokens[idx]);
-      if(topBoundary[idx]){ chunks.push(cur); cur=[]; }
-    }
-    if(cur.length) chunks.push(cur);
-    function isTrivial(ch){ return !ch.some(t=> t.type!=='ws' && t.type!=='comment' && t.type!=='nl'); }
-    for(let i=0;i<chunks.length-1;i++){
-      if(isTrivial(chunks[i])){ chunks[i+1] = chunks[i].concat(chunks[i+1]); chunks[i]=null; }
-    }
-    chunks = chunks.filter(c=>c!==null);
-    const merged=[];
-    for(const ch of chunks){
-      if(isTrivial(ch) && merged.length>0){ merged[merged.length-1] = merged[merged.length-1].concat(ch); }
-      else merged.push(ch);
-    }
-    if(merged.length < 2) return null;
-
-    const KEYWORDS = new Set(['and','or','not','local','function','if','then','else','elseif','end','for','while','do','repeat','until','return','break','continue','in','nil','true','false']);
-
-    function analyze(chTokens){
-      let i=0; while(i<chTokens.length && (chTokens[i].type==='ws'||chTokens[i].type==='comment'||chTokens[i].type==='nl')) i++;
-      const first = chTokens[i];
-      const hasCall = chTokens.some((t,k)=>{
-        if(t.type!=='name' || KEYWORDS.has(t.value)) return false;
-        let j=k+1; while(chTokens[j] && chTokens[j].type==='ws') j++;
-        return !!(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value==='(');
-      });
-      const isBlockHeader = !!(first && first.type==='name' && ['if','for','while','function','do','repeat'].includes(first.value));
-      if(!first || isBlockHeader || hasCall || (first.type==='name' && ['return','break','continue'].includes(first.value))){
-        return { barrier:true };
-      }
-      const isLocal = (first.type==='name' && first.value==='local');
-      let j = i + (isLocal?1:0);
-      const skipWs = ()=>{ while(chTokens[j] && chTokens[j].type==='ws') j++; };
-      const names=[]; let plainTargets=true;
-      while(true){
-        skipWs();
-        if(chTokens[j] && chTokens[j].type==='name' && !KEYWORDS.has(chTokens[j].value)){ names.push(chTokens[j].value); j++; } else break;
-        skipWs();
-        if(chTokens[j] && chTokens[j].type==='punct' && (chTokens[j].value==='.'||chTokens[j].value==='[')){ plainTargets=false; }
-        if(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value===','){ j++; continue; } else break;
-      }
-      skipWs();
-      const hasAssign = !!(chTokens[j] && chTokens[j].type==='punct' && chTokens[j].value==='=');
-      if(!hasAssign || !plainTargets || names.length===0) return { barrier:true };
-      const writes = new Set(names);
-      const reads = new Set();
-      for(const t of chTokens){ if(t.type==='name' && !KEYWORDS.has(t.value)) reads.add(t.value); }
-      return { barrier:false, writes, reads };
-    }
-
-    const infos = merged.map(analyze);
-    const outChunks = merged.slice();
-    let idx2=0;
-    while(idx2 < merged.length){
-      if(infos[idx2].barrier){ idx2++; continue; }
-      let j=idx2;
-      while(j<merged.length && !infos[j].barrier) j++;
-      if(j - idx2 > 1){
-        const runIdx=[]; for(let k=idx2;k<j;k++) runIdx.push(k);
-        const mustBefore = runIdx.map(()=>new Set());
-        for(let a=0;a<runIdx.length;a++){
-          for(let b=a+1;b<runIdx.length;b++){
-            const A=infos[runIdx[a]], B=infos[runIdx[b]];
-            let hazard=false;
-            for(const w of A.writes){ if(B.reads.has(w)||B.writes.has(w)) hazard=true; }
-            for(const w of B.writes){ if(A.reads.has(w)) hazard=true; }
-            if(hazard) mustBefore[b].add(a);
-          }
-        }
-        const remaining = new Set(runIdx.map((_,k)=>k));
-        const order=[];
-        while(remaining.size){
-          const ready = [...remaining].filter(k=> [...mustBefore[k]].every(p=>!remaining.has(p)));
-          const pick = ready[randInt(0, ready.length-1)];
-          order.push(pick); remaining.delete(pick);
-        }
-        for(let k=0;k<runIdx.length;k++){ outChunks[runIdx[k]] = merged[runIdx[order[k]]]; }
-      }
-      idx2 = j;
-    }
-    return outChunks.map(ch=>ch.map(t=>t.value).join('')).join('');
-  }
-
-  // ---------- UI wiring ----------
-  const densityEl = $('density'), densVal = $('densVal');
-  densityEl.addEventListener('input', ()=> densVal.textContent = densityEl.value+'%');
-
-  const atDensityEl = $('atDensity'), atDensVal = $('atDensVal');
-  atDensityEl.addEventListener('input', ()=> atDensVal.textContent = atDensityEl.value+'%');
-  $('optAntiTamper').addEventListener('change', (e)=>{
-    $('atPanel').style.display = e.target.checked ? 'flex' : 'none';
-  });
-  $('optVmLoader').addEventListener('change', (e)=>{
-    $('vmLoaderPanel').style.display = e.target.checked ? 'flex' : 'none';
-  });
-  const vmChunkEl = $('vmChunkSize'), vmChunkVal = $('vmChunkVal');
-  vmChunkEl.addEventListener('input', ()=> vmChunkVal.textContent = vmChunkEl.value+' char');
-
-  const fusionRateEl = $('fusionRate'), fusionVal = $('fusionVal');
-  fusionRateEl.addEventListener('input', ()=> fusionVal.textContent = fusionRateEl.value+'%');
-
-  const microDensityEl = $('microDensity'), microVal = $('microVal');
-  microDensityEl.addEventListener('input', ()=> microVal.textContent = microDensityEl.value+'%');
-
-  $('advToggle').addEventListener('click', ()=>{
-    $('advToggle').classList.toggle('open');
-    $('advPanel').classList.toggle('open');
-  });
-
-  // ---------- themed dropdowns (replaces native <select> popups, which can't be
-  // themed and render outside their own card) ----------
+  // ---------- themed dropdowns (replaces native <select> popups) ----------
   function enhanceSelect(selId){
     const sel = $(selId);
     if(!sel || sel._ddWired) return;
@@ -1188,6 +369,25 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
     document.querySelectorAll('.dd-trigger.open').forEach(t=>t.classList.remove('open'));
   });
   ['junkSize','renameStyle','fusionProfile'].forEach(enhanceSelect);
+
+  // ---------- slider labels ----------
+  const densityEl = $('density'), densVal = $('densVal');
+  densityEl.addEventListener('input', ()=> densVal.textContent = densityEl.value+'%');
+  const atDensityEl = $('atDensity'), atDensVal = $('atDensVal');
+  atDensityEl.addEventListener('input', ()=> atDensVal.textContent = atDensityEl.value+'%');
+  $('optAntiTamper').addEventListener('change', (e)=>{ $('atPanel').style.display = e.target.checked ? 'flex' : 'none'; });
+  $('optVmLoader').addEventListener('change', (e)=>{ $('vmLoaderPanel').style.display = e.target.checked ? 'flex' : 'none'; });
+  const vmChunkEl = $('vmChunkSize'), vmChunkVal = $('vmChunkVal');
+  vmChunkEl.addEventListener('input', ()=> vmChunkVal.textContent = vmChunkEl.value+' char');
+  const fusionRateEl = $('fusionRate'), fusionVal = $('fusionVal');
+  fusionRateEl.addEventListener('input', ()=> fusionVal.textContent = fusionRateEl.value+'%');
+  const microDensityEl = $('microDensity'), microVal = $('microVal');
+  microDensityEl.addEventListener('input', ()=> microVal.textContent = microDensityEl.value+'%');
+
+  $('advToggle').addEventListener('click', ()=>{
+    $('advToggle').classList.toggle('open');
+    $('advPanel').classList.toggle('open');
+  });
 
   // ---------- presets ----------
   const PRESETS = {
@@ -1263,7 +463,7 @@ end
 
   $('clearBtn').addEventListener('click', ()=>{ $('input').value=''; $('output').value=''; });
 
-  // ---------- HTML detection (this tool is Lua/Luau-only) ----------
+  // ---------- quick client-side HTML guard (server re-checks too) ----------
   function looksLikeHTML(src){
     if(!src) return false;
     const head = src.slice(0, 2000);
@@ -1276,7 +476,7 @@ end
 
   $('fileInput').addEventListener('change', (e)=>{
     const f = e.target.files[0]; if(!f) return;
-    e.target.value = ''; // allow re-selecting the same file name later
+    e.target.value = '';
     const ext = (f.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
     if(ext==='.html' || ext==='.htm'){
       toast('HTML files can\'t be obfuscated — upload a .lua/.txt script instead');
@@ -1324,7 +524,8 @@ end
     };
   }
 
-  function run(){
+  // ---------- run: now just a thin client calling the Supabase Edge Function ----------
+  async function run(){
     const src0 = $('input').value;
     if(!src0.trim()){ toast('Enter a script first'); return; }
     if(looksLikeHTML(src0)){
@@ -1332,36 +533,43 @@ end
       return;
     }
     const opts = currentOpts();
-    setupRng(opts.seed);
-    let src = src0, cfApplied = false, schedApplied = false;
-    if(opts.instrSched){
-      const sched = scheduleIndependentStatements(src);
-      if(sched){ src = sched; schedApplied = true; }
+    const runBtn = $('runBtn');
+    const originalHtml = runBtn.innerHTML;
+    runBtn.disabled = true;
+    runBtn.innerHTML = 'Protecting…';
+    try{
+      const resp = await fetch(SUPABASE_FUNCTION_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+          'apikey': SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ source: src0, ...opts })
+      });
+      let data;
+      try{ data = await resp.json(); } catch(e){ data = null; }
+      if(!resp.ok || !data || data.error){
+        toast((data && data.error) ? data.error : `Server error (${resp.status})`);
+        return;
+      }
+      $('output').value = data.code;
+      $('sOrig').textContent = data.stats.originalLines;
+      $('sOut').textContent = data.stats.outputLines;
+      $('sJunk').textContent = data.stats.junkInserted;
+      $('sStr').textContent = data.stats.stringsPooled;
+      $('sFused').textContent = data.stats.fusedBlocks || 0;
+      const skippedNotes = data.skippedNotes || [];
+      const extra = data.vmApplied ? ' (VM Payload Loader aktif)' : '';
+      toast(skippedNotes.length
+        ? `Done! (${skippedNotes.join(' & ')} skipped — script too simple/not eligible, the rest is still protected)${extra}`
+        : `Done! Check the result below.${extra}`);
+    } catch(err){
+      toast('Network error — could not reach the protection server');
+    } finally {
+      runBtn.disabled = false;
+      runBtn.innerHTML = originalHtml;
     }
-    if(opts.controlFlow){
-      const flat = flattenTopLevel(src, randSuffix(5));
-      if(flat){ src = flat; cfApplied = true; }
-    }
-    const res = obfuscate(src, opts);
-    let finalCode = res.code;
-    let vmApplied = false;
-    if(opts.vmLoader){
-      finalCode = vmWrapFinal(finalCode, randSuffix(5));
-      vmApplied = true;
-    }
-    $('output').value = buildBanner() + finalCode;
-    $('sOrig').textContent = src0.split('\n').length;
-    $('sOut').textContent = $('output').value.split('\n').length;
-    $('sJunk').textContent = res.stats.junkInserted;
-    $('sStr').textContent = res.stats.stringsPooled;
-    $('sFused').textContent = res.stats.fusedBlocks || 0;
-    const skippedNotes = [];
-    if(opts.controlFlow && !cfApplied) skippedNotes.push('control flow');
-    if(opts.instrSched && !schedApplied) skippedNotes.push('instruction scheduling');
-    const extra = vmApplied ? ' (VM Payload Loader aktif)' : '';
-    toast(skippedNotes.length
-      ? `Done! (${skippedNotes.join(' & ')} skipped — script too simple/not eligible, the rest is still protected)${extra}`
-      : `Done! Check the result below.${extra}`);
   }
 
   $('runBtn').addEventListener('click', run);
@@ -1395,9 +603,16 @@ end
     if(!_downloads){
       try{ if(window.claude && typeof window.claude.use === 'function') _downloads = await window.claude.use('downloads'); }catch(e){}
     }
-    if(!_downloads){ toast("Download isn't available here — use the Copy button instead"); return; }
+    if(_downloads){
+      try{ await _downloads.save({ filename: name, data: o }); toast('Download started'); return; }
+      catch(e){ /* fall through to blob download */ }
+    }
     try{
-      await _downloads.save({ filename: name, data: o });
+      const blob = new Blob([o], {type:'text/plain'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      a.remove(); URL.revokeObjectURL(url);
       toast('Download started');
     }catch(e){
       toast('Download failed — try copying manually');
@@ -1413,11 +628,9 @@ end
     return (bytes/1024).toFixed(1)+' KB';
   }
   function update(){ sizeEl.textContent = fmt(new Blob([out.value]).size); }
-  document.getElementById('runBtn').addEventListener('click', ()=>setTimeout(update,0));
-  document.getElementById('reshuffleBtn').addEventListener('click', ()=>setTimeout(update,0));
+  document.getElementById('runBtn').addEventListener('click', ()=>setTimeout(update,300));
+  document.getElementById('reshuffleBtn').addEventListener('click', ()=>setTimeout(update,300));
 })();
 </script>
 </body>
 </html>
-
-</body></html>

@@ -21,11 +21,19 @@ main{max-width:1240px;margin:0 auto}
 .seg{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px}
 .seg button{border-color:transparent;background:none;color:var(--mu)}
 .seg button.active{background:#e5112b;color:#fff;box-shadow:0 0 16px rgba(255,42,61,.6)}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:rgba(255,42,61,.08);color:var(--tx);font:700 12px "DM Sans",system-ui,sans-serif;cursor:pointer}
+button,.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:rgba(255,42,61,.08);color:var(--tx);font:700 12px "DM Sans",system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;-webkit-tap-highlight-color:transparent}
 button:hover:not(:disabled),.btn:hover{border-color:var(--ac)}
+button:active:not(:disabled),.btn:active{transform:scale(.94)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,.btn:focus-within{outline:2px solid var(--ac2);outline-offset:2px}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rippleFx .55s ease-out;pointer-events:none}
+@keyframes rippleFx{to{transform:scale(2.6);opacity:0}}
 #runBtn{height:40px;padding:0 22px;font-size:13px;border-color:rgba(255,179,186,.55);background:linear-gradient(180deg,#ff5261,#e5112b 50%,#a50a1d);box-shadow:0 8px 26px rgba(255,42,61,.4)}
+#runBtn:active:not(:disabled){transform:scale(.95);box-shadow:0 4px 14px rgba(255,42,61,.5)}
+.example-select{height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:rgba(255,42,61,.08);color:var(--tx);font:700 12px "DM Sans",system-ui,sans-serif;cursor:pointer;width:auto;max-width:170px}
+.example-select:hover{border-color:var(--ac)}
+.example-select:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.example-select option{background:#1a0c0e;color:var(--tx);font:12px var(--mono)}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #advToggle{height:40px}
@@ -309,7 +317,11 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 <div class="ph"><h2>Original source</h2>
 <div class="ph-actions">
 <button class="btn filebtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M12 15.5V4M12 4 7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 16v2.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Upload<input type="file" id="fileInput" accept=".lua,.txt"></button>
-<button id="exampleBtn">Example</button>
+<select id="exampleSelect" class="example-select">
+<option value="hello" selected>Hello World</option>
+<option value="leaderstats">Leaderstats Setup</option>
+<option value="fibonacci">Fibonacci Sequence</option>
+</select>
 <button id="clearBtn">Clear</button>
 </div>
 </div>
@@ -397,6 +409,22 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
     el.style.color = bytes > MAX_INPUT_BYTES ? 'var(--ac2)' : '';
   }
   $('input').addEventListener('input', updateInputSize);
+
+  // ---------- click ripple feedback on every button ----------
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button,.btn');
+    if(!btn || btn.disabled) return;
+    const old = btn.querySelector('.ripple'); if(old) old.remove();
+    const r = document.createElement('span');
+    r.className = 'ripple';
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    r.style.width = r.style.height = size+'px';
+    r.style.left = (e.clientX - rect.left - size/2)+'px';
+    r.style.top = (e.clientY - rect.top - size/2)+'px';
+    btn.appendChild(r);
+    r.addEventListener('animationend', ()=> r.remove());
+  });
 
   // ---------- themed dropdowns (replaces native <select> popups) ----------
   function enhanceSelect(selId){
@@ -524,13 +552,13 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
     btn.addEventListener('click', ()=> applyPreset(btn.dataset.preset));
   });
 
-  $('exampleBtn').addEventListener('click', ()=>{
-    $('input').value =
+  const EXAMPLES = {
+    hello:
 `local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
 local function greet(name)
-    local msg = "Halo, " .. name .. "!"
+    local msg = "Hallo, VrilzHub!"
     print(msg)
     return msg
 end
@@ -544,7 +572,43 @@ if player.Name == "Someone" then
 else
     print("no match")
 end
-`;
+`,
+    leaderstats:
+`local Players = game:GetService("Players")
+
+local function onPlayerAdded(player)
+    local stats = Instance.new("Folder")
+    stats.Name = "leaderstats"
+    stats.Parent = player
+
+    local coins = Instance.new("IntValue")
+    coins.Name = "Coins"
+    coins.Value = 0
+    coins.Parent = stats
+
+    print(player.Name .. " joined, leaderstats created")
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+`,
+    fibonacci:
+`local function fibonacci(n)
+    local a, b = 0, 1
+    for i = 1, n do
+        a, b = b, a + b
+    end
+    return a
+end
+
+for i = 1, 10 do
+    print("fib(" .. i .. ") = " .. fibonacci(i))
+end
+`
+  };
+  $('exampleSelect').addEventListener('change', (e)=>{
+    const val = e.target.value;
+    if(!EXAMPLES[val]) return;
+    $('input').value = EXAMPLES[val];
     updateInputSize();
   });
 

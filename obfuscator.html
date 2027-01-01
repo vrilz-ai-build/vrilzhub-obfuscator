@@ -20,7 +20,8 @@
 <style>
 :root{color-scheme:dark;--ac:#ff2a3d;--ac2:#ff8f99;--tx:#fff1f2;--mu:#c2a5a9;--line:rgba(255,100,115,.2);--serif:"Cormorant Garamond",Georgia,serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;--panel:#160a0c;--panel2:#0f0607;--gold:#e9c27c;--sec-bg:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0) 40%),var(--panel2)}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:22px 18px 30px;color:var(--tx);font:14px/1.5 "DM Sans",system-ui,sans-serif;background:radial-gradient(700px 420px at 50% 0,rgba(255,42,61,.22),transparent 70%),#0c0405}
+body{margin:0;min-height:100vh;padding:22px 18px 30px;color:var(--tx);font:14px/1.5 "DM Sans",system-ui,sans-serif;background:#0c0405;background-image:radial-gradient(900px 520px at 80% -5%,rgba(255,42,61,.2),transparent 65%),radial-gradient(640px 420px at 0% 42%,rgba(255,42,61,.09),transparent 65%),radial-gradient(700px 400px at 100% 80%,rgba(190,10,35,.1),transparent 65%)}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 main{max-width:1240px;margin:0 auto}
 .bar,.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 14px 34px rgba(0,0,0,.4)}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px}
@@ -168,11 +169,26 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 .logo .ic{width:20px;height:20px;vertical-align:-1px}
 .seg button .ic{color:var(--mu)}
 .seg button.active .ic{color:#fff}
+.vz-top{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:flex-start;height:68px;margin:-22px -18px 22px;padding:0 max(18px,5vw);background:rgba(6,2,3,.72);backdrop-filter:blur(22px);border-bottom:1px solid var(--line)}
+.vz-brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--tx)}
+.vz-mark{position:relative;overflow:hidden;perspective:140px;width:38px;height:38px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,#2a0a10,#0c0305);border:1px solid rgba(255,179,186,.5);box-shadow:0 0 0 3px rgba(255,42,61,.12),0 0 30px rgba(255,42,61,.45),inset 0 1px rgba(255,255,255,.4)}
+.vz-mark svg{position:relative;z-index:1;width:29px;height:27px;transform-origin:50% 60%;filter:drop-shadow(0 1px 3px rgba(40,0,6,.8));animation:vzFloat 3.2s ease-in-out infinite,vzGlow 3.2s ease-in-out infinite,vzFlip 8s ease-in-out infinite}
+.vz-mark:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:45%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-160%) skewX(-20deg);animation:vzShine 4.2s ease-in-out infinite}
+@keyframes vzFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.07)}}
+@keyframes vzGlow{0%,100%{filter:drop-shadow(0 1px 3px rgba(40,0,6,.8)) drop-shadow(0 0 1px rgba(255,42,61,.3))}50%{filter:drop-shadow(0 1px 3px rgba(40,0,6,.8)) drop-shadow(0 0 7px rgba(255,72,88,.95))}}
+@keyframes vzFlip{0%,84%{rotate:y 0deg}100%{rotate:y 360deg}}
+@keyframes vzShine{0%,55%{transform:translateX(-160%) skewX(-20deg)}100%{transform:translateX(260%) skewX(-20deg)}}
+.vz-bn{display:flex;flex-direction:column;line-height:1;font:700 21px/1 var(--serif);letter-spacing:.5px}
+.vz-bn small{margin-top:5px;font:600 9.5px/1 "DM Sans",system-ui,sans-serif;letter-spacing:.3em;color:var(--ac2);text-transform:uppercase;opacity:.85}
+@media(prefers-reduced-motion:reduce){.vz-mark svg,.vz-mark:after{animation:none!important}}
+@media(max-width:620px){.vz-top{height:58px;margin:-22px -18px 18px}.vz-mark{width:32px;height:32px}.vz-mark svg{width:23px;height:21px}.vz-bn{font-size:17px}}
 </style>
 </head>
 <body>
 <div class="toast" id="toast"></div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gIc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc4ca"/><stop offset=".5" stop-color="#ff3b4e"/><stop offset="1" stop-color="#b00a20"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgA" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffc4ca"/><stop offset=".35" stop-color="#ff3b4e"/><stop offset="1" stop-color="#b00a20"/></linearGradient><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c30e25"/><stop offset="1" stop-color="#420209"/></linearGradient><linearGradient id="lgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ffb3ba"/><stop offset="1" stop-color="#ff3b4e"/></linearGradient></defs><symbol id="vzcrest" viewBox="0 0 120 110" overflow="visible"><path d="M3 20H31L60 78V108Z" fill="url(#lgA)"/><path d="M31 20 43 20 60 55V78Z" fill="url(#lgB)"/><path d="M117 20H89L60 78V108Z" fill="url(#lgB)"/><path d="M89 20 77 20 60 55V78Z" fill="url(#lgA)"/><path d="M0 7H27L30.5 14H3.5ZM120 7H93L89.5 14H116.5Z" fill="url(#lgA)"/><path d="M60 1 74 23 60 47 46 23Z" fill="url(#lgC)"/><path d="M60 1V47L74 23Z" fill="#e5112b" opacity=".55"/><path d="M46 23H74L60 29Z" fill="#fff" opacity=".6"/><path d="M3 20 60 108 117 20M3 20H31L60 78 89 20H117" fill="none" stroke="#ffd9dc" stroke-width=".9" stroke-linejoin="round" opacity=".75"/></symbol></svg>
+<header class="vz-top"><a class="vz-brand" href="https://vrilzhub.xyz"><span class="vz-mark"><svg viewBox="0 0 120 110" aria-hidden="true"><use href="#vzcrest"/></svg></span><span class="vz-bn"><b>VrilzzHub</b><small>Obfuscation</small></span></a></header>
 <main>
 <header class="bar">
 <div class="logo"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 19.5 5.5V11C19.5 16 16.3 19.8 12 21.5C7.7 19.8 4.5 16 4.5 11V5.5L12 2.5Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12 10.8 14.1 15.3 9.3" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="brand">Lua Script Protector</span><span class="tag">JUNK CODE INJECTOR</span>

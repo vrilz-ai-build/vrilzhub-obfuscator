@@ -34,6 +34,8 @@ main{max-width:1240px;margin:0 auto}
 .seg{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px}
 .seg button{border-color:transparent;background:none;color:var(--mu)}
 .seg button.active{background:#e5112b;color:#fff;box-shadow:0 0 16px rgba(255,42,61,.6)}
+.mode-btn{border:1px solid transparent;background:none;color:var(--mu);height:28px;padding:0 12px;border-radius:9px;font:700 12px "DM Sans",system-ui,sans-serif;cursor:pointer}
+.mode-btn.active{background:#e5112b;color:#fff;box-shadow:0 0 16px rgba(255,42,61,.6)}
 button,.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:rgba(255,42,61,.08);color:var(--tx);font:700 12px "DM Sans",system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;-webkit-tap-highlight-color:transparent}
 button:hover:not(:disabled),.btn:hover{border-color:var(--ac)}
 button:active:not(:disabled),.btn:active{transform:scale(.94)}
@@ -197,9 +199,22 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 
 <div class="bar" id="presets">
 <span class="lbl">PRESET:</span>
-<div class="seg"><button class="preset-btn" data-preset="normal"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H11L10 22 19.5 10.5H13L13 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg> Normal (Fast)</button><button class="preset-btn" data-preset="medium"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 19.5 5.5V11C19.5 16 16.3 19.8 12 21.5C7.7 19.8 4.5 16 4.5 11V5.5L12 2.5Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12 10.8 14.1 15.3 9.3" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Medium</button><button class="preset-btn" data-preset="maximum"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M4 18 3 7.5 8 11 12 4.5 16 11 21 7.5 20 18Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 18H20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Maximum</button></div>
+<div class="seg" id="presetSeg"><button class="preset-btn" data-preset="normal"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H11L10 22 19.5 10.5H13L13 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg> Normal (Fast)</button><button class="preset-btn" data-preset="medium"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M12 2.5 19.5 5.5V11C19.5 16 16.3 19.8 12 21.5C7.7 19.8 4.5 16 4.5 11V5.5L12 2.5Z" stroke="url(#gIc)" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12 10.8 14.1 15.3 9.3" stroke="url(#gIc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Medium</button><button class="preset-btn" data-preset="maximum"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><path d="M4 18 3 7.5 8 11 12 4.5 16 11 21 7.5 20 18Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 18H20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Maximum</button></div>
 <button id="advToggle" class="push"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.1 5.9l-1.7 1.7M7.6 16.4l-1.7 1.7M18.1 18.1l-1.7-1.7M7.6 7.6 5.9 5.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Advanced Settings <svg class="ic sm chev" viewBox="0 0 24 24" fill="none" style="margin:0"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button id="runBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.1 5.9l-1.7 1.7M7.6 16.4l-1.7 1.7M18.1 18.1l-1.7-1.7M7.6 7.6 5.9 5.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Protect Script</button>
+</div>
+
+<div class="bar" id="modeBar">
+  <span class="lbl">MODE:</span>
+  <div class="seg" id="protModeSeg">
+    <button class="mode-btn active" data-mode="junk">Junk Code (Classic)</button>
+    <button class="mode-btn" data-mode="vm">Real VM <span style="opacity:.6">(Beta)</span></button>
+  </div>
+  <span class="info" id="vmModeNote" style="display:none;color:var(--ac2)">
+    Beta: compile ke bytecode asli (bukan cuma encode teks). Subset Lua terbatas —
+    belum dukung function lokal/closure, for-in, atau table dengan key (<code>{x=1}</code>).
+    Semua opsi junk-code di bawah diabaikan di mode ini.
+  </span>
 </div>
 
 <div class="adv-panel" id="advPanel">
@@ -534,6 +549,24 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
     $('advPanel').classList.toggle('open');
   });
 
+  // ---------- protection mode: Junk Code (Classic) vs Real VM (Beta) ----------
+  let PROTECTION_MODE = 'junk';
+  const VM_POC_URL = 'https://ecjvmviwntuxfapxxptw.supabase.co/functions/v1/vm-poc';
+
+  document.querySelectorAll('.mode-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      PROTECTION_MODE = btn.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach(b=> b.classList.toggle('active', b===btn));
+      const isVM = PROTECTION_MODE === 'vm';
+      $('vmModeNote').style.display = isVM ? 'inline' : 'none';
+      $('presetSeg').style.opacity = isVM ? '.45' : '1';
+      $('presetSeg').style.pointerEvents = isVM ? 'none' : '';
+      $('advPanel').style.opacity = isVM ? '.45' : '1';
+      $('advPanel').style.pointerEvents = isVM ? 'none' : '';
+      toast(isVM ? 'Real VM mode (Beta) aktif' : 'Junk Code (Classic) aktif');
+    });
+  });
+
   // ---------- presets ----------
   const PRESETS = {
     normal: { density:25, junkSize:1, junkMode:'mix', minify:false, controlFlow:false, instrSched:false,
@@ -728,14 +761,16 @@ end
     runBtn.disabled = true;
     runBtn.innerHTML = 'Protecting…';
     try{
-      const resp = await fetch(SUPABASE_FUNCTION_URL, {
+      const endpoint = PROTECTION_MODE === 'vm' ? VM_POC_URL : SUPABASE_FUNCTION_URL;
+      const payload = PROTECTION_MODE === 'vm' ? { source: src0 } : { source: src0, ...opts };
+      const resp = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
           'apikey': SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ source: src0, ...opts })
+        body: JSON.stringify(payload)
       });
       let data;
       try{ data = await resp.json(); } catch(e){ data = null; }
@@ -744,16 +779,25 @@ end
         return;
       }
       $('output').value = data.code;
-      $('sOrig').textContent = data.stats.originalLines;
-      $('sOut').textContent = data.stats.outputLines;
-      $('sJunk').textContent = data.stats.junkInserted;
-      $('sStr').textContent = data.stats.stringsPooled;
-      $('sFused').textContent = data.stats.fusedBlocks || 0;
-      const skippedNotes = data.skippedNotes || [];
-      const extra = data.vmApplied ? ' (VM Payload Loader aktif)' : '';
-      toast(skippedNotes.length
-        ? `Done! (${skippedNotes.join(' & ')} skipped — script too simple/not eligible, the rest is still protected)${extra}`
-        : `Done! Check the result below.${extra}`);
+      if(PROTECTION_MODE === 'vm'){
+        $('sOrig').textContent = src0.split('\n').length;
+        $('sOut').textContent = data.code.split('\n').length;
+        $('sJunk').textContent = data.stats.instructions + ' instr';
+        $('sStr').textContent = data.stats.constants + ' const';
+        $('sFused').textContent = '0';
+        toast('Done! Compiled to real bytecode VM.');
+      } else {
+        $('sOrig').textContent = data.stats.originalLines;
+        $('sOut').textContent = data.stats.outputLines;
+        $('sJunk').textContent = data.stats.junkInserted;
+        $('sStr').textContent = data.stats.stringsPooled;
+        $('sFused').textContent = data.stats.fusedBlocks || 0;
+        const skippedNotes = data.skippedNotes || [];
+        const extra = data.vmApplied ? ' (VM Payload Loader aktif)' : '';
+        toast(skippedNotes.length
+          ? `Done! (${skippedNotes.join(' & ')} skipped — script too simple/not eligible, the rest is still protected)${extra}`
+          : `Done! Check the result below.${extra}`);
+      }
     } catch(err){
       toast('Network error — could not reach the protection server');
     } finally {
@@ -822,5 +866,6 @@ end
   document.getElementById('reshuffleBtn').addEventListener('click', ()=>setTimeout(update,300));
 })();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"f33c8c6f6b214f15b21b74decad09220","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

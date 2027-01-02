@@ -364,6 +364,7 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
 <option value="hello" selected>Hello World</option>
 <option value="leaderstats">Leaderstats Setup</option>
 <option value="fibonacci">Fibonacci Sequence</option>
+<option value="vmdemo">VM Demo (no function)</option>
 </select>
 <button id="clearBtn">Clear</button>
 </div>
@@ -552,6 +553,8 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
   // ---------- protection mode: Junk Code (Classic) vs Real VM (Beta) ----------
   let PROTECTION_MODE = 'junk';
   const VM_POC_URL = 'https://ecjvmviwntuxfapxxptw.supabase.co/functions/v1/vm-poc';
+  let _savedJunkCheckboxState = null;
+  let _savedPresetActive = null;
 
   document.querySelectorAll('.mode-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -563,6 +566,34 @@ footer{margin-top:20px;text-align:center;color:var(--mu);font-size:11px}
       $('presetSeg').style.pointerEvents = isVM ? 'none' : '';
       $('advPanel').style.opacity = isVM ? '.45' : '1';
       $('advPanel').style.pointerEvents = isVM ? 'none' : '';
+
+      // VM mode ignores preset & junk-code option manapun (payload hanya {source}), jadi
+      // tombol preset dan centangannya divisualkan kosong dulu supaya tidak kelihatan
+      // "masih milih sesuatu". Nilai aslinya disimpan dan dikembalikan begitu balik
+      // ke Junk Code (Classic).
+      const junkBoxes = $('advPanel').querySelectorAll('input[type=checkbox]');
+      if(isVM){
+        const activeBtn = document.querySelector('.preset-btn.active');
+        _savedPresetActive = activeBtn ? activeBtn.dataset.preset : null;
+        document.querySelectorAll('.preset-btn').forEach(b=> b.classList.remove('active'));
+
+        _savedJunkCheckboxState = {};
+        junkBoxes.forEach(b=> _savedJunkCheckboxState[b.id] = b.checked);
+        junkBoxes.forEach(b=> b.checked = false);
+        $('atPanel').style.display = 'none';
+        $('vmLoaderPanel').style.display = 'none';
+      } else if(_savedJunkCheckboxState){
+        if(_savedPresetActive){
+          document.querySelectorAll('.preset-btn').forEach(b=> b.classList.toggle('active', b.dataset.preset===_savedPresetActive));
+        }
+        _savedPresetActive = null;
+
+        junkBoxes.forEach(b=>{ if(b.id in _savedJunkCheckboxState) b.checked = _savedJunkCheckboxState[b.id]; });
+        $('atPanel').style.display = $('optAntiTamper').checked ? 'flex' : 'none';
+        $('vmLoaderPanel').style.display = $('optVmLoader').checked ? 'flex' : 'none';
+        _savedJunkCheckboxState = null;
+      }
+
       toast(isVM ? 'Real VM mode (Beta) aktif' : 'Junk Code (Classic) aktif');
     });
   });
@@ -664,6 +695,27 @@ end
 for i = 1, 10 do
     print("fib(" .. i .. ") = " .. fibonacci(i))
 end
+`,
+    vmdemo:
+`local count = 0
+for i = 1, 5 do
+    count = count + i
+end
+
+if count > 10 then
+    print("big", count)
+else
+    print("small", count)
+end
+
+local parts = {}
+local n = 0
+while n < 3 do
+    n = n + 1
+    table.insert(parts, n)
+end
+
+return count
 `
   };
   $('exampleSelect').addEventListener('change', (e)=>{
